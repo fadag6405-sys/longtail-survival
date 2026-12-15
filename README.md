@@ -30,27 +30,27 @@ Many launch dashboards count a token pool as "alive" if it reports liquidity. On
 
 ---
 
-## Findings (live snapshot: `n=400`, `2026-12-15 12:19 UTC`)
+## Findings (live snapshot: `n=400`, `2026-12-15 17:45 UTC`)
 
-> **Snapshot label:** `2026-12-15 12:19 UTC` · **`n = 400`** CoinGecko-indexed Solana pools (`100` per age cohort), captured live from `https://longtail-survival.vercel.app/`. Because the live app refetches from CoinGecko on refresh, numbers move between snapshots; every view, screenshot, cover graphic, and X-thread post prints its own `n` and UTC timestamp.
+> **Snapshot label:** `2026-12-15 17:45 UTC` · **`n = 400`** CoinGecko-indexed Solana pools (`100` per age cohort), captured live from `https://longtail-survival.vercel.app/` alongside the demo film and cover poster. Because the live app refetches from CoinGecko on refresh, numbers move between snapshots (UI tour screenshots below show `17:35 UTC`); every view, cover graphic, and X-thread post prints its own `n` and UTC timestamp.
 
 | Cohort | Span | n | Liquid ≥$1k | Traded >$0 | **Survived** | **Zombie ($0)** | Active ≥$100 | Med Reserve | Med 24h Vol | Top Venues |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 0–1d | ~3m | 100 | 56% (56) | 100% (100) | 56% (56) | 0% (0) | 38% (38) | $1,244 | $172 | Pump.fun 72% · PumpSwap 16% |
-| **7d (Core)** | ~3m | 100 | 59% (59) | 14% (14) | **12% (12)** | **47% (47)** | **0% (0)** | **$1,290** | **$0** | Pump.fun 86% · PumpSwap 7% |
-| 14d | ~1h 46m | 100 | 89% (89) | 32% (32) | 29% (29) | 60% (60) | 11% (11) | $1,431 | $0 | Pump.fun 59% · PumpSwap 23% |
-| 30d* | ~7h 14m | 100 | 84% (84) | 33% (33) | 24% (24) | 60% (60) | 8% (8) | $1,629 | $0 | Pump.fun 62% · PumpSwap 30% |
+| 0–1d | ~2m | 100 | 65% (65) | 100% (100) | 65% (65) | 0% (0) | 44% (44) | $1,272 | $222 | Pump.fun 82% · PumpSwap 7% |
+| **7d (Core)** | ~2m | 100 | 52% (52) | 14% (14) | **13% (13)** | **39% (39)** | **0% (0)** | **$1,057** | **$0** | Pump.fun 87% · PumpSwap 8% |
+| 14d | ~2h 49m | 100 | 85% (85) | 28% (28) | 25% (25) | 60% (60) | 3% (3) | $1,340 | $0 | Pump.fun 40% · PumpSwap 28% |
+| 30d* | ~2h 52m | 100 | 85% (85) | 37% (37) | 27% (27) | 58% (58) | 11% (11) | $2,370 | $0 | Pump.fun 60% · PumpSwap 20% |
 
-- **Day 7 exposes a −47 pp Virtual Reserve Illusion:** 59% of sampled 7-day pools clear the `$1,000` reserve floor, yet only 12% still trade (`47/100` are idle `$0`-volume zombie curves).
-- **Zero meaningful Day-7 flow:** `0%` (`0/100`) of 7-day pools cleared `$100` in 24h trading volume, and the median 7-day pool sits at `$1,290` reserve against `$0` volume.
-- **Why 30d* looks higher than 7d (Indexer Pruning Bias):** 30-day survival (`24%`) exceeds Day 7 (`12%`) because dead Pump.fun curves drop out of active indexes over time while migrated AMMs (PumpSwap climbs `16% → 30%`, Raydium, Meteora) stay listed. *30d is flagged with an asterisk (`*`) across the entire product.*
+- **Day 7 exposes a −39 pp Virtual Reserve Illusion:** 52% of sampled 7-day pools clear the `$1,000` reserve floor, yet only 13% still trade (`39/100` are idle `$0`-volume zombie curves).
+- **Zero meaningful Day-7 flow:** `0%` (`0/100`) of 7-day pools cleared `$100` in 24h trading volume, and the median 7-day pool sits at `$1,057` reserve against `$0` volume.
+- **Why 30d* looks higher than 7d (Indexer Pruning Bias):** 30-day survival (`27%`) exceeds Day 7 (`13%`) because dead Pump.fun curves drop out of active indexes over time while migrated AMMs (PumpSwap climbs `7% → 20%`, peaking `28%` at `14d`) stay listed. *30d is flagged with an asterisk (`*`) across the entire product.*
 
 ---
 
 ## Product tour
 
 1. **Above-the-Fold Hero (`1280×720`):** Extra-bold thesis, Day-7 Survived vs Day-7 Zombie contrast frame, `n=400`, UTC timestamp, upfront non-census benchmark chip, dual 1-click Proof CTAs (`7d Zombie` & `Survivor`), and 3 auto-generated live insights.
-2. **Figure 01 — Survival Funnel:** Precision horizontal step drop-off across `Sampled → Still Liquid → Still Traded → Survived` plus `Active >=$100` sensitivity bar, direct `% (count/n)` labels, and an inline yellow `−47 pp zombie cliff` bracket.
+2. **Figure 01 — Survival Funnel:** Precision horizontal step drop-off across `Sampled → Still Liquid → Still Traded → Survived` plus `Active >=$100` sensitivity bar, direct `% (count/n)` labels, and an inline yellow zombie cliff bracket.
 3. **Figure 02 — 100-Dot Unit Field:** Cross-sectional `10×10` pool blocks where every square is one real Solana pool (emerald Survived, amber Zombie, outlined Micro-traded, muted red Dead). Click any square to audit on-chain.
 4. **Figure 03 — Cohort Survival Matrix:** Percent plus exact count in every cell, proportional micro-bars, median reserve (p25–p75), median 24h volume, venue shift, and responsive `390px` mobile cards.
 5. **Figure 04 — Pool Explorer & On-Chain Drill-Down Drawer:** 1-click comparison between *Proof A (Active Survivor)* and *Proof B (7d Zombie Curve)* with an in-drawer switcher showing:
@@ -94,7 +94,7 @@ Production reliability & security safeguards:
 ## How Solana is used
 
 - **Solana-native DEX cohort scope:** Analyzes live Solana token pools across **Pump.fun** bonding curves, **PumpSwap**, **Meteora** (DLMM/DAMM/DBC), and **Raydium** (AMM/CLMM) as indexed on-chain.
-- **Venue migration tracking:** Quantifies the shift from bonding curves to migrated AMMs across pool age (in the `12:19 UTC` snapshot: Pump.fun `72%` at `0–1d` → `62%` at `30d`, while PumpSwap rises `16% → 30%`).
+- **Venue migration tracking:** Quantifies the shift from bonding curves to migrated AMMs across pool age (in the `17:45 UTC` snapshot: Pump.fun `82%` at `0–1d` → `60%` at `30d`, while PumpSwap rises `7% → 20%`).
 - **SPL token authority auditing:** Surfaces on-chain SPL **Mint Authority** and **Freeze Authority** status (`Renounced` vs `ACTIVE`) as explicit risk flags in every pool drill-down.
 - **SPL holder concentration:** Inspects top SPL token accounts and flags LP/bonding-curve vaults (`LP` badge) so liquidity pools are not mistaken for whale wallets.
 - **Direct on-chain verification:** Every audited pool links directly to its **GeckoTerminal** pool page and **Solscan** SPL token/account pages.
@@ -118,7 +118,7 @@ Tiers map to *Healthy*, *Watch*, *Zombie*, or *Fragile*.
 
 - **Observed benchmark, not a census:** Figures reflect `n=400` CoinGecko-indexed Solana pools (`100`/cohort at default; configurable up to `800`), not every Solana launchpad mint ever deployed.
 - **Survivorship / indexer pruning bias:** Dead bonding curves drop out of active DEX indexes over time while migrated AMMs remain listed, inflating `14d`/`30d` survival relative to `7d`.
-- **Sampling window compression:** Sorting by `pool_created_at_desc` fills `n=100` in minutes for `0–1d`/`7d` (`~3m`) versus hours for `14d`/`30d` (`~106m`/`~434m`). Each cohort prints its exact span.
+- **Sampling window compression:** Sorting by `pool_created_at_desc` fills `n=100` in minutes for `0–1d`/`7d` (`~2m`) versus hours for `14d`/`30d` (`~169m`/`~172m`). Each cohort prints its exact span.
 - **Cross-sectional cohorts:** Each `10×10` block is an independent age slice, not longitudinal tracking of the same 100 tokens.
 - **Virtual bonding-curve reserves:** Pump.fun bonding curves report virtual liquidity even with zero trades — the exact reason `Survived` requires both `reserve >= $1,000` and `24h volume > $0`.
 
@@ -147,7 +147,7 @@ Health check: `GET /api/health` returns `{"ok": true, "hasApiKey": true|false, "
 
 ## Tech stack
 
-Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS v4, Radix UI (Dialog, Tooltip), Fontsource (`Inter Tight`, `Inter`, `JetBrains Mono`), Lucide, Zod, Node native test runner, Playwright, and FFmpeg.
+Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS v4, Radix UI (Dialog, Tooltip), Motion, Lucide, Fontsource (`Inter Tight`, `Inter`, `JetBrains Mono`), Zod, Node native test runner, Playwright, and FFmpeg.
 
 ## Attribution
 

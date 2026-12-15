@@ -1,9 +1,9 @@
 # LongTail Survival — X Launch & Research Thread Drafts
 
-> **Synced Snapshot:** `2026-12-15 12:19 UTC` · `n=400` CoinGecko-indexed Solana pools (`100`/cohort)  
+> **Synced Snapshot:** `2026-12-15 17:45 UTC` · `n=400` CoinGecko-indexed Solana pools (`100`/cohort)  
 > **Live URL:** https://longtail-survival.vercel.app/  
 > **Repo:** https://github.com/fadag6405-sys/longtail-survival  
-> **Recommended Media Attachment:** Attach `docs/cover-longtail-survival.png` (for Post 1 / build-in-public post) or upload `docs/demo/longtail-survival-demo.mp4` (`1080p`, `< 3 min`).
+> **Recommended Media Attachment:** Attach `docs/cover-longtail-survival.png` (for Post 1 / build-in-public post) or upload `docs/demo/longtail-survival-demo.mp4` (`1080p`, `2:37`, `< 3 min`).
 
 ---
 
@@ -14,7 +14,7 @@ Built LongTail Survival for @SuperteamDAO × @coingecko API Long Tail: Analytics
 
 Most Solana launches look liquid. Few still trade.
 
-In our live n=400 snapshot (12:19 UTC): 59% of 7d pools show >=$1k reserve, yet 47% are $0-vol zombies & 0% clear $100/d.
+In our live n=400 snapshot (17:45 UTC): 52% of 7d pools show >=$1k reserve, yet 39% are $0-vol zombies & 0% clear $100/d.
 
 https://longtail-survival.vercel.app/
 ```
@@ -29,11 +29,11 @@ https://longtail-survival.vercel.app/
 ```text
 Most Solana launches look liquid. Few still trade.
 
-n=400 pools via @coingecko Megafilter (2026-12-15 12:19 UTC):
-• 0–1d survived: 56% (56/100)
-• 7d: 12% (12/100)
-• 14d: 29% (29/100)
-• 30d: 24% (24/100)
+n=400 pools via @coingecko Megafilter (2026-12-15 17:45 UTC):
+• 0–1d survived: 65% (65/100)
+• 7d: 13% (13/100)
+• 14d: 25% (25/100)
+• 30d: 27% (27/100)
 
 What reserve metrics hide:
 ```
@@ -43,28 +43,28 @@ What reserve metrics hide:
 Survived = Reserve >= $1,000 AND 24h Vol > $0.
 
 In 7d (n=100):
-• 59% show >= $1k reserve
+• 52% show >= $1k reserve
 • Only 14% saw ANY 24h volume
-• 47% (47/100) are zombie bonding curves ($0 traded)
+• 39% (39/100) are zombie bonding curves ($0 traded)
 • Active (>=$100/d): 0%
 ```
 
-### Post 3/5 — Survivorship & Pruning Bias (`173/280` chars) — *Attach `docs/screenshots/cohort-matrix-1440x900.png`*
+### Post 3/5 — Survivorship & Pruning Bias (`172/280` chars) — *Attach `docs/screenshots/cohort-matrix-1440x900.png`*
 ```text
-Why does 30d survival (24% (24/100), med $1.6k) exceed 7d?
+Why does 30d survival (27% (27/100), med $2.4k) exceed 7d?
 
 Dead curves drop out while migrated AMMs stay indexed:
-• pump-fun: 72% (0–1d) -> 62% (30d)
-• pumpswap: 16% -> 30%
+• pump-fun: 82% (0–1d) -> 60% (30d)
+• pumpswap: 7% -> 20%
 ```
 
 ### Post 4/5 — Sampling Span Reality (`168/280` chars) — *Attach `docs/screenshots/dot-matrix-1440x900.png`*
 ```text
 sort=pool_created_at_desc compresses newer windows:
-• 0–1d spans ~3m
-• 7d spans ~3m
-• 14d spans ~106m
-• 30d spans ~434m
+• 0–1d spans ~2m
+• 7d spans ~2m
+• 14d spans ~169m
+• 30d spans ~172m
 
 Indexed pool benchmark, NOT a launchpad census.
 ```

@@ -4,8 +4,8 @@
 - **Official Deadline:** 16 Dec 2026 06:59 WIB (`2026-12-15 23:59 UTC`)
 - **Live URL:** https://longtail-survival.vercel.app/
 - **Public GitHub Repo:** https://github.com/fadag6405-sys/longtail-survival
-- **Verified Production Commit (UI Polish):** `f4a2d78` (`Vercel: Ready`)
-- **Synced Branding Snapshot:** `2026-12-15 12:19 UTC` (`n=400`, 100 pools/cohort)
+- **Verified Production Commit (UI/UX Revision):** `481e64b` (`Vercel: Ready`)
+- **Synced Demo / Cover / README Snapshot:** `2026-12-15 17:45 UTC` (`n=400`, 100 pools/cohort)
 
 ---
 
@@ -19,17 +19,17 @@ LongTail Survival: a Solana data dashboard measuring how many token pools stay l
 
 ## Deliverable Verification Checklist
 
-- [x] **Live deployed URL works:** https://longtail-survival.vercel.app/ (`Vercel: Ready` on polished build `f4a2d78`)
+- [x] **Live deployed URL works:** https://longtail-survival.vercel.app/ (`Vercel: Ready` on commit `481e64b`)
 - [x] **Health check clean:** `GET /api/health` returns `{"ok": true, "hasApiKey": true}`, zero secrets exposed
-- [x] **Hero 5-second test (`1280×720`):** Single-row `49px` navbar, bundled `Inter Tight` + `Inter` + `JetBrains Mono`, Day-7 Survived vs Zombie contrast frame, `n=400`, UTC timestamp, non-census benchmark chip, dual proof CTAs, CoinGecko attribution, 3 insights — zero pink/gradient blobs
+- [x] **Hero 5-second test (`1280×720`):** Single-row `47px` dark-glass navbar, geometric `LongTailMark` SVG, grid void depth (`#070B12`), bundled `Inter Tight` + `Inter` + `JetBrains Mono`, Day-7 Survived vs Zombie contrast frame + interactive 10×10 hero unit field + Motion cohort pill, live proof chips, `n=400`, UTC timestamp, non-census benchmark chip, dual proof CTAs, CoinGecko attribution, 3 insights — zero pink/gradient blobs
 - [x] **Figure 01 Funnel:** `Sampled → Still Liquid → Still Traded → Survived` + `Active >=$100` sensitivity bar, direct `% (count/n)`, inline yellow zombie cliff bracket, interactive cohort tabs
 - [x] **Figure 02 100-Dot Unit Field:** 4×100 interactive squares, square legend, `% (count)` strip, cross-sectional caption
 - [x] **Figure 03 Cohort Matrix:** `% + (count/n)`, proportional micro-bars, median reserve/volume, DEX shift, yellow bias footnote, mobile `390px` card stack with zero overflow
 - [x] **Figure 04 Explorer & Drill-Down:** 1-click Proof A (Survivor) ↔ Proof B (7d Zombie) switcher inside drawer, 4-part Survival Score + GT Score, plain-English flags, SPL Mint/Freeze/Dev Holding, Top-10 concentration bar + LP badge, 24h hourly OHLCV (with 1-candle flat-line fix), GeckoTerminal & Solscan links, exact disclaimer
 - [x] **05A X Thread & 05B Methodology:** Copy-ready 5-post thread (`<=280` chars each), `Copy Snapshot JSON`, 5-endpoint CoinGecko server-proxy audit table
 - [x] **12 Canonical Live Screenshots:** `docs/screenshots/` (`hero-1280x720.png`, `funnel-1440x900.png`, `dot-matrix-1440x900.png`, `cohort-matrix-1440x900.png`, `drilldown-zombie-1440x900.png`, `drilldown-survivor-1440x900.png`, `drilldown-survivor-holders-ohlcv-1440x900.png`, `x-thread-1440x900.png`, `methodology-1440x900.png`, `mobile-hero-390x844.png`, `mobile-matrix-390x844.png`, `mobile-drawer-390x844.png`)
-- [x] **Preview / Cover Image:** `docs/cover-longtail-survival.png` (`1600×900`, dark charcoal, zero pink, thumbnail-readable)
-- [x] **Narrated Live Demo Video (`<= 3 min`):** `docs/demo/longtail-survival-demo.mp4` (`1920×1080`, `30 fps`, narrated with exact on-screen `12:19 UTC` numbers, burned-in captions, `-14 LUFS`)
+- [x] **Preview / Cover Image:** `docs/cover-longtail-survival.png` (`1600×900`, launch poster hierarchy with official Solana SVG, Proof A/B bar, 10×10 unit field, `13 Alive · 39 Zombie · 48 Fragile`, zero pink)
+- [x] **Narrated Motion Demo Video (`<= 3 min`):** `docs/demo/longtail-survival-demo.mp4` (`1920×1080`, `30 fps`, `2:37`, `11.34 MB`, `bt709`, GSAP/Rough.js motion plates + Polarity Flip + macOS dark live UI walkthrough synced to `17:45 UTC`, `vocal_studio_dsp.py` + Mixkit BGM + Pro WAV SFX at `-14.1 LUFS`, `-1.1 dBTP`, `check.py` 0 failed)
 - [x] **README Final:** Cover image, live URL, `n=400` findings table, canonical screenshots, exact headings `## How CoinGecko API is used` and `## How Solana is used`, methodology, disclaimer, attribution
 - [x] **X Launch Drafts:** `docs/x-launch-drafts.md` (build-in-public post tagging `@SuperteamDAO` & `@coingecko` + synced 5-post thread)
 - [x] **Security & Quality Gates:** `npm test` (7/7), `typecheck`, `lint`, `build`, API smoke, zero console/overflow errors, zero key leaks across repo, static bundles, live HTML, and screenshots
