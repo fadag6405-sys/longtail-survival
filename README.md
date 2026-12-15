@@ -2,18 +2,20 @@
 
 **Most Solana launches look liquid. Few still trade.**
 
-LongTail Survival measures how many Solana token pools are still liquid **and** still traded 1, 7, 14 and 30 days after launch. It uses live data from the CoinGecko Onchain API.
+![LongTail Survival cover](docs/cover-longtail-survival.png)
+
+LongTail Survival measures how many Solana token pools stay both liquid **and** actively traded 1, 7, 14, and 30 days after launch, exposing the **Virtual Reserve Illusion** using live data from the CoinGecko Onchain API.
 
 - **Live demo:** https://longtail-survival.vercel.app/
-- **Demo video (≤3 min):** `[DEMO_VIDEO_URL]` *(script ready at [docs/demo-video-script.md](docs/demo-video-script.md))*
+- **Demo video (≤3 min):** `[DEMO_VIDEO_URL]` *(recorded from live production URL; local master at [docs/demo/longtail-survival-demo.mp4](docs/demo/longtail-survival-demo.mp4) and shotlist at [docs/demo-video-script.md](docs/demo-video-script.md))*
 - **Built for:** Superteam × CoinGecko *Long Tail: Analytics, Data & Media*
 - **Data:** [CoinGecko API](https://www.coingecko.com/en/api) / [GeckoTerminal](https://www.geckoterminal.com)
 
-![LongTail Survival hero](docs/screenshots/01-hero-1280x720.png)
+---
 
 ## Thesis: the Virtual Reserve Illusion
 
-Many launch dashboards count a pool as alive if it reports liquidity. On Solana, abandoned Pump.fun bonding curves keep reporting about **$1.2k–$1.5k in virtual reserve** after trading has stopped. They look liquid but show **$0 in 24h volume**. LongTail Survival separates "looks liquid" from "still trades".
+Many launch dashboards count a token pool as "alive" if it reports liquidity. On Solana, abandoned Pump.fun bonding curves continue reporting roughly **$1.2k–$1.5k in virtual reserve** long after trading stops — showing **$0 in 24h volume**. LongTail Survival separates *"looks liquid"* from *"still trades"* and backs every cohort ratio with live on-chain token drill-downs.
 
 ### Locked definitions
 
@@ -21,116 +23,132 @@ Many launch dashboards count a pool as alive if it reports liquidity. On Solana,
 |---|---|
 | Still Liquid | `reserve_in_usd >= $1,000` |
 | Still Traded | `volume_usd.h24 > $0` |
-| **Survived** | Still Liquid **AND** Still Traded |
-| **Zombie** | `reserve_in_usd >= $1,000` **AND** `volume_usd.h24 == $0` |
-| Active (sensitivity) | `reserve_in_usd >= $1,000` **AND** `volume_usd.h24 >= $100` |
+| **Survived (Primary)** | Still Liquid **AND** Still Traded |
+| **Zombie Curve** | `reserve_in_usd >= $1,000` **AND** `volume_usd.h24 == $0` |
+| Active Flow (Sensitivity) | `reserve_in_usd >= $1,000` **AND** `volume_usd.h24 >= $100` |
 | Fragile / Dead | `reserve_in_usd < $1,000` |
 
-## Findings (sample snapshot)
+---
 
-> Snapshot taken **2026-12-15 09:19 UTC**: **n = 399** indexed Solana pools, about 100 per age cohort. The live app refetches on refresh, so numbers drift between snapshots. Every view in the app shows its own `n` and UTC timestamp.
+## Findings (live snapshot: `n=400`, `2026-12-15 12:19 UTC`)
 
-| Cohort | n | Liquid | Traded | **Survived** | **Zombie** | Active ≥$100 | Median reserve | Median 24h vol |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0–1d | 99 | 50.5% | 100% | 50.5% (50) | 0% (0) | 36.4% | $1,139 | $246 |
-| **7d** | 100 | 58% | 16% | **3% (3)** | **55% (55)** | 0% | $1,247 | $0 |
-| 14d | 100 | 83% | 28% | 23% (23) | 60% (60) | 11% | $1,892 | $0 |
-| 30d* | 100 | 87% | 27% | 20% (20) | 67% (67) | 7% | $2,016 | $0 |
+> **Snapshot label:** `2026-12-15 12:19 UTC` · **`n = 400`** CoinGecko-indexed Solana pools (`100` per age cohort), captured live from `https://longtail-survival.vercel.app/`. Because the live app refetches from CoinGecko on refresh, numbers move between snapshots; every view, screenshot, cover graphic, and X-thread post prints its own `n` and UTC timestamp.
 
-- **Day 7 is the cliff:** 58% of 7-day pools clear the $1k reserve bar, but only 3% still trade. That is a 55-point gap made up of idle bonding curves.
-- **No real activity at day 7:** no 7-day pool cleared $100 of 24h volume, and the median 7-day pool shows $1,247 reserve against $0 volume.
-- **Older cohorts look healthier, but this is a bias:** 30d survival (20%) is higher than 7d (3%) because dead curves get pruned from the index. Migrated AMM pools (PumpSwap, Raydium, Meteora) stay indexed. *30d is marked with an asterisk for this reason.*
+| Cohort | Span | n | Liquid ≥$1k | Traded >$0 | **Survived** | **Zombie ($0)** | Active ≥$100 | Med Reserve | Med 24h Vol | Top Venues |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 0–1d | ~3m | 100 | 56% (56) | 100% (100) | 56% (56) | 0% (0) | 38% (38) | $1,244 | $172 | Pump.fun 72% · PumpSwap 16% |
+| **7d (Core)** | ~3m | 100 | 59% (59) | 14% (14) | **12% (12)** | **47% (47)** | **0% (0)** | **$1,290** | **$0** | Pump.fun 86% · PumpSwap 7% |
+| 14d | ~1h 46m | 100 | 89% (89) | 32% (32) | 29% (29) | 60% (60) | 11% (11) | $1,431 | $0 | Pump.fun 59% · PumpSwap 23% |
+| 30d* | ~7h 14m | 100 | 84% (84) | 33% (33) | 24% (24) | 60% (60) | 8% (8) | $1,629 | $0 | Pump.fun 62% · PumpSwap 30% |
 
-![Survival funnel](docs/screenshots/02-funnel-1440x900.png)
-![100-dot unit chart](docs/screenshots/02b-unit-dots-1440x900.png)
+- **Day 7 exposes a −47 pp Virtual Reserve Illusion:** 59% of sampled 7-day pools clear the `$1,000` reserve floor, yet only 12% still trade (`47/100` are idle `$0`-volume zombie curves).
+- **Zero meaningful Day-7 flow:** `0%` (`0/100`) of 7-day pools cleared `$100` in 24h trading volume, and the median 7-day pool sits at `$1,290` reserve against `$0` volume.
+- **Why 30d* looks higher than 7d (Indexer Pruning Bias):** 30-day survival (`24%`) exceeds Day 7 (`12%`) because dead Pump.fun curves drop out of active indexes over time while migrated AMMs (PumpSwap climbs `16% → 30%`, Raydium, Meteora) stay listed. *30d is flagged with an asterisk (`*`) across the entire product.*
+
+---
 
 ## Product tour
 
-1. **Hero:** Day-7 Survived vs Day-7 Zombie, sample n, snapshot time, and 3 insights generated from the data.
-2. **01 Survival funnel:** Sampled → Liquid → Traded → Survived, with the drop-off at each step.
-3. **02 100-dot unit chart:** each dot is one real pool. Click any dot to open its on-chain drill-down.
-4. **03 Cohort matrix:** percent plus count for every metric, median reserve/volume and the main DEX venues.
-5. **04 Pool explorer and drill-down:** compare *Proof A* (a survivor) with *Proof B* (a 7-day zombie). The drawer shows:
-   - mint/freeze authority and dev holding
-   - a top-10 holder concentration bar and the top-5 holders
-   - GeckoTerminal score
-   - a 24h hourly OHLCV sparkline
-   - the survival-score breakdown and risk flags in plain English
-6. **05A X thread:** a 5-post thread built from the same snapshot state. Every post is ≤280 characters and can be copied.
-7. **05B Methodology and bias:** definitions, windows, caveats.
+1. **Above-the-Fold Hero (`1280×720`):** Extra-bold thesis, Day-7 Survived vs Day-7 Zombie contrast frame, `n=400`, UTC timestamp, upfront non-census benchmark chip, dual 1-click Proof CTAs (`7d Zombie` & `Survivor`), and 3 auto-generated live insights.
+2. **Figure 01 — Survival Funnel:** Precision horizontal step drop-off across `Sampled → Still Liquid → Still Traded → Survived` plus `Active >=$100` sensitivity bar, direct `% (count/n)` labels, and an inline yellow `−47 pp zombie cliff` bracket.
+3. **Figure 02 — 100-Dot Unit Field:** Cross-sectional `10×10` pool blocks where every square is one real Solana pool (emerald Survived, amber Zombie, outlined Micro-traded, muted red Dead). Click any square to audit on-chain.
+4. **Figure 03 — Cohort Survival Matrix:** Percent plus exact count in every cell, proportional micro-bars, median reserve (p25–p75), median 24h volume, venue shift, and responsive `390px` mobile cards.
+5. **Figure 04 — Pool Explorer & On-Chain Drill-Down Drawer:** 1-click comparison between *Proof A (Active Survivor)* and *Proof B (7d Zombie Curve)* with an in-drawer switcher showing:
+   - LongTail Survival Score (`0–100`, 4 transparent components) alongside CoinGecko GT Score
+   - Plain-English risk flags (`Zombie Reserve`, `No Trades 24h`, `Active Flow`, `Dispersed Holders`, `Mint & Freeze Renounced`)
+   - SPL Mint Authority, Freeze Authority, Dev Holding, and holder count
+   - Top-10 holder concentration bar + Top-5 holders (LP/curve accounts labelled)
+   - 24h hourly OHLCV sparkline (including flat-line historical rendering for zero-volume curves)
+   - Direct GeckoTerminal and Solscan verification links
+6. **05A — Live Synced X Thread & Snapshot JSON:** Copy-ready 5-post research thread (every post `<= 280` chars) plus 1-click `Copy Snapshot JSON` directly from the same live snapshot state.
+7. **05B — Methodology, Survivorship Bias & API Audit:** Locked definitions, upfront non-census & pruning disclosure, 5-endpoint server-proxy audit table, and attribution.
 
-![Drill-down: zombie](docs/screenshots/04-drilldown-zombie-1440x900.png)
-![Drill-down: holders and OHLCV](docs/screenshots/05b-drilldown-holders-ohlcv-1440x900.png)
+![Hero above the fold](docs/screenshots/hero-1280x720.png)
+![Figure 01 Survival Funnel](docs/screenshots/funnel-1440x900.png)
+![Figure 02 100-Dot Unit Field](docs/screenshots/dot-matrix-1440x900.png)
+![Figure 03 Cohort Matrix](docs/screenshots/cohort-matrix-1440x900.png)
+![Drill-down Proof B: 7d Zombie](docs/screenshots/drilldown-zombie-1440x900.png)
+![Drill-down Proof A: Survivor Holders and OHLCV](docs/screenshots/drilldown-survivor-holders-ohlcv-1440x900.png)
+![Mobile Hero 390x844](docs/screenshots/mobile-hero-390x844.png)
+
+---
 
 ## How CoinGecko API is used
 
-All calls go to the CoinGecko **Onchain (GeckoTerminal) API, Analyst plan** and run **server-side only**. The key is read from `COINGECKO_API_KEY` in `src/lib/coingecko.ts` and is never exposed to the client bundle (no `NEXT_PUBLIC_` variable).
+All CoinGecko requests target the **CoinGecko Onchain (GeckoTerminal) API (Analyst plan)** and execute **strictly server-side** inside Next.js API routes and Server Components (`src/lib/coingecko.ts`). The key is read from `process.env.COINGECKO_API_KEY` only and never touches client bundles (no `NEXT_PUBLIC_` variable).
 
 | Endpoint | Used for |
 |---|---|
-| `GET /onchain/pools/megafilter` | Cohort sampling: `networks=solana`, `sort=pool_created_at_desc`, with pool-age windows of 0–24h, 156–180h (7d), 324–348h (14d) and 696–744h (30d). Reads `reserve_in_usd`, `volume_usd.h24`, transactions, DEX and base token. |
-| `GET /onchain/networks/solana/pools/{address}` | Pool detail for the drill-down. |
-| `GET /onchain/networks/solana/tokens/{mint}/info` | Mint/freeze authority, holder count, top-10 distribution, dev holding, GT score, honeypot flag. |
-| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Top-10 holder list for the concentration bar (LP/bonding-curve holders are labelled). |
-| `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | 24 hourly candles for the price/flow sparkline. |
+| `GET /onchain/pools/megafilter` | Disjoint cohort sampling (`networks=solana`, `sort=pool_created_at_desc`) across age windows `0–24h`, `156–180h` (7d), `324–348h` (14d), and `696–744h` (30d). Reads `reserve_in_usd`, `volume_usd.h24`, 24h buy/sell counts, DEX venue, and base token mint. |
+| `GET /onchain/networks/solana/pools/{address}` | Live pool detail for the on-chain drill-down drawer. |
+| `GET /onchain/networks/solana/tokens/{mint}/info` | SPL mint/freeze authority status, holder count, top-10 supply distribution, developer holding %, GeckoTerminal GT score, and honeypot metadata. |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Analyst-plan top-10 holder list for the concentration bar and top-5 table (with LP/curve labels preserved). |
+| `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | Up to 24 hourly OHLCV candles for the price and flow sparkline. |
 
-Reliability safeguards:
-
-- All responses are Zod-validated.
-- Requests are throttled (at most 6 concurrent), with an 8s timeout and one retry on 429/5xx.
-- Drill-downs are cached for 180s and identical in-flight requests are deduplicated.
-- Errors are sanitized (400/404/429/502) and never echo upstream payloads or keys.
+Production reliability & security safeguards:
+- Every upstream response is validated with **Zod**.
+- Outbound concurrency is throttled (`max 6` concurrent requests) with an `8s` timeout and one retry on `429`/`5xx`.
+- Snapshot and drill-down responses use a **180s server-side TTL cache** with in-flight request deduplication.
+- Upstream error payloads are sanitized (`400`/`404`/`429`/`502`) so raw upstream bodies or keys are never returned to the browser.
 
 ## How Solana is used
 
-- **Scope:** Solana is the only network analysed. Pools come from **Pump.fun** bonding curves, **PumpSwap**, **Meteora** (DLMM/DAMM) and **Raydium** (AMM/CLMM), as returned by the indexer.
-- **Venue shift:** the cohort matrix tracks how the DEX mix changes with age. In the sample, Pump.fun is 71.7% at 0–1d vs 72% at 30d, and PumpSwap is 11.1% vs 15%.
-- **SPL token authorities:** mint authority and freeze authority are shown as on-chain risk flags; renounced authorities are safer.
-- **Holder concentration:** top holders of the SPL mint, with LP/bonding-curve accounts flagged so they are not mistaken for whales.
-- **Verification links:** every pool links to GeckoTerminal, and every token links to **Solscan** so anyone can check the data on-chain.
+- **Solana-native DEX cohort scope:** Analyzes live Solana token pools across **Pump.fun** bonding curves, **PumpSwap**, **Meteora** (DLMM/DAMM/DBC), and **Raydium** (AMM/CLMM) as indexed on-chain.
+- **Venue migration tracking:** Quantifies the shift from bonding curves to migrated AMMs across pool age (in the `12:19 UTC` snapshot: Pump.fun `72%` at `0–1d` → `62%` at `30d`, while PumpSwap rises `16% → 30%`).
+- **SPL token authority auditing:** Surfaces on-chain SPL **Mint Authority** and **Freeze Authority** status (`Renounced` vs `ACTIVE`) as explicit risk flags in every pool drill-down.
+- **SPL holder concentration:** Inspects top SPL token accounts and flags LP/bonding-curve vaults (`LP` badge) so liquidity pools are not mistaken for whale wallets.
+- **Direct on-chain verification:** Every audited pool links directly to its **GeckoTerminal** pool page and **Solscan** SPL token/account pages.
+
+---
 
 ## Survival score (not a CoinGecko field)
 
-The drill-down score runs from 0 to 100:
+The drill-down Survival Health Score (`0–100`) decomposes transparently into four capped components:
+- **Liquidity Depth:** up to `30` pts
+- **24h Trade Flow:** up to `30` pts
+- **Holder Spread:** up to `20` pts
+- **Authority Safety (SPL Mint/Freeze):** up to `20` pts
 
-- liquidity: up to 30
-- 24h volume: up to 30
-- holder distribution: up to 20
-- mint/freeze authority: up to 20
+Tiers map to *Healthy*, *Watch*, *Zombie*, or *Fragile*.
+> **Disclaimer:** *Score by LongTail Survival, not a CoinGecko field. Not financial advice.*
 
-It maps to labels such as *Healthy* or *Zombie*. *Score by LongTail Survival, not a CoinGecko field. Not financial advice.*
+---
 
 ## Methodology & limitations
 
-- **Not a census.** This is an indexed sample of about 100 pools per cohort from the CoinGecko megafilter. It does not cover every Solana launchpad.
-- **Survivorship / indexer pruning.** Dead curves drop out of the index over time, which inflates 14d/30d survival.
-- **Window compression.** Sorting by `pool_created_at_desc` fills 0–1d in minutes but 30d over hours. The time span is shown for each cohort.
-- **Virtual reserves.** Bonding-curve reserves are partly virtual. This is why "Survived" requires both reserve and real 24h volume.
-- **Snapshot drift.** Live numbers change with each fetch. The figures above come from the 09:19 UTC snapshot.
+- **Observed benchmark, not a census:** Figures reflect `n=400` CoinGecko-indexed Solana pools (`100`/cohort at default; configurable up to `800`), not every Solana launchpad mint ever deployed.
+- **Survivorship / indexer pruning bias:** Dead bonding curves drop out of active DEX indexes over time while migrated AMMs remain listed, inflating `14d`/`30d` survival relative to `7d`.
+- **Sampling window compression:** Sorting by `pool_created_at_desc` fills `n=100` in minutes for `0–1d`/`7d` (`~3m`) versus hours for `14d`/`30d` (`~106m`/`~434m`). Each cohort prints its exact span.
+- **Cross-sectional cohorts:** Each `10×10` block is an independent age slice, not longitudinal tracking of the same 100 tokens.
+- **Virtual bonding-curve reserves:** Pump.fun bonding curves report virtual liquidity even with zero trades — the exact reason `Survived` requires both `reserve >= $1,000` and `24h volume > $0`.
 
-## Local setup
+---
+
+## Local setup & checks
 
 ```bash
-cp .env.example .env        # then set COINGECKO_API_KEY in .env (gitignored)
+cp .env.example .env        # set COINGECKO_API_KEY in .env (gitignored, never NEXT_PUBLIC_)
 npm install
 npm run dev                 # http://localhost:3000
 ```
 
-Checks:
+Verification suite:
 
 ```bash
-npm test            # 7 unit tests (survival rules, score, flags, X-thread length)
-npm run typecheck
-npm run lint
-npm run build
+npm test            # 7 unit tests (survival rules, score, flags, insights, X-thread <=280 chars)
+npm run typecheck   # tsc --noEmit
+npm run lint        # eslint .
+npm run build       # next build
 ```
 
-Health check: `GET /api/health` returns `hasApiKey: true|false` and never the key itself.
+Health check: `GET /api/health` returns `{"ok": true, "hasApiKey": true|false, "timestamp": "..."}` and never exposes the key.
+
+---
 
 ## Tech stack
 
-Next.js (App Router, server components), TypeScript, Tailwind CSS, Radix UI (Dialog, Tooltip), Recharts, Lucide, Zod and the Node test runner. QA screenshots were taken with Playwright.
+Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS v4, Radix UI (Dialog, Tooltip), Fontsource (`Inter Tight`, `Inter`, `JetBrains Mono`), Lucide, Zod, Node native test runner, Playwright, and FFmpeg.
 
 ## Attribution
 
-Data provided by **[CoinGecko](https://www.coingecko.com/en/api)** via the CoinGecko Onchain API (GeckoTerminal). Token and pool links point to [GeckoTerminal](https://www.geckoterminal.com) and [Solscan](https://solscan.io). LongTail Survival is not affiliated with CoinGecko or Solana. Nothing here is financial advice.
+Data provided by **[CoinGecko](https://www.coingecko.com/en/api)** via the CoinGecko Onchain API (GeckoTerminal). External verification links point to [GeckoTerminal](https://www.geckoterminal.com) and [Solscan](https://solscan.io). LongTail Survival is an independent open-source project and is not affiliated with CoinGecko or Solana. *Score by LongTail Survival, not a CoinGecko field. Not financial advice.*
