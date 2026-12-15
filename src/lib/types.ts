@@ -92,6 +92,103 @@ export interface XThreadPost {
   text: string;
 }
 
+export interface GeneratedInsight {
+  id: string;
+  tag: string;
+  tone: 'survived' | 'zombie' | 'warning';
+  headline: string;
+  detail: string;
+}
+
+export interface FeaturedComparison {
+  survivorAddress: string | null;
+  zombieAddress: string | null;
+}
+
+export interface TokenSecurityInfo {
+  mintAddress: string;
+  gtScore: number | null;
+  gtScoreDetails: {
+    pool: number | null;
+    transaction: number | null;
+    creation: number | null;
+    info: number | null;
+    holders: number | null;
+  } | null;
+  mintAuthority: 'yes' | 'no' | null;
+  freezeAuthority: 'yes' | 'no' | null;
+  holdersCount: number | null;
+  top10Pct: number | null;
+  developerHoldingPct: number | null;
+  isHoneypot: boolean | null;
+  imageUrl: string | null;
+  twitterHandle: string | null;
+  websites: string[];
+  lastUpdated: string | null;
+}
+
+export interface TopHolderItem {
+  rank: number;
+  address: string;
+  label: string | null;
+  amount: number | null;
+  percentage: number;
+  valueUsd: number | null;
+}
+
+export interface SurvivalScoreComponent {
+  id: 'liquidity' | 'volume' | 'holders' | 'authority';
+  label: string;
+  points: number;
+  maxPoints: number;
+  detail: string;
+}
+
+export interface SurvivalScoreBreakdown {
+  total: number;
+  maxTotal: number;
+  tier: 'Healthy' | 'Watch' | 'Zombie' | 'Fragile';
+  components: SurvivalScoreComponent[];
+  disclaimer: string;
+}
+
+export interface RiskFlag {
+  id: string;
+  label: string;
+  severity: 'positive' | 'warning' | 'danger' | 'neutral';
+  detail: string;
+}
+
+export interface OhlcvCandle {
+  timestamp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volumeUsd: number;
+}
+
+export interface PoolDrilldownDetail {
+  address: string;
+  mintAddress: string | null;
+  fetchedAt: string;
+  cacheHit: boolean;
+  ohlcvHourly: OhlcvCandle[];
+  baseTokenCoingeckoId: string | null;
+  lockedLiquidityPct: number | null;
+  reserveUsd: number | null;
+  volume24hUsd: number | null;
+  dexId: string | null;
+  tokenInfo: TokenSecurityInfo | null;
+  topHolders: TopHolderItem[];
+  topHoldersUpdatedAt: string | null;
+  score: SurvivalScoreBreakdown;
+  riskFlags: RiskFlag[];
+  gtUrl: string;
+  solscanUrl: string;
+  disclaimer: string;
+}
+
 export interface DashboardSnapshot {
   fetchedAt: string;
   cacheHit: boolean;
@@ -113,6 +210,8 @@ export interface DashboardSnapshot {
   };
   cohorts: CohortSummary[];
   pools: PoolRecord[];
+  insights: GeneratedInsight[];
+  featured: FeaturedComparison;
   definition: SurvivalDefinition;
   xThread: XThreadPost[];
   attribution: string;

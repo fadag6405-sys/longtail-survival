@@ -1,208 +1,290 @@
 'use client';
 
-import type { CohortId, CohortSummary, DashboardSnapshot } from '@/lib/types';
+import { useState } from 'react';
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { CohortId, DashboardSnapshot } from '@/lib/types';
 
 interface Props {
   snapshot: DashboardSnapshot;
   selectedCohort: CohortId | 'all';
-  onSelectCohort: (id: CohortId | 'all') => void;
+  onSelectCohort: (cohort: CohortId | 'all') => void;
+}
+
+interface FunnelDatum {
+  stage: string;
+  shortLabel: string;
+  count: number;
+  pct: number;
+  fill: string;
+  dropFromPrevPp: number | null;
+  note: string;
 }
 
 export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Props) {
-  const active: Pick<
-    CohortSummary,
-    | 'n'
-    | 'stillLiquidCount'
-    | 'stillLiquidPct'
-    | 'stillTradedCount'
-    | 'stillTradedPct'
-    | 'survivedCount'
-    | 'survivedPct'
-    | 'zombieLiquidCount'
-    | 'zombieLiquidPct'
-    | 'activeSurvivedCount'
-    | 'activeSurvivedPct'
-  > =
-    selectedCohort === 'all'
-      ? snapshot.overall
-      : (snapshot.cohorts.find((c) => c.id === selectedCohort) ?? snapshot.overall);
+  // Default focus in the funnel is '7d' when global cohort filter is 'all' so the Virtual Reserve Illusion pops immediately
+  const [funnelFocus, setFunnelFocus] = useState<CohortId | 'all'>('7d');
+  const activeId: CohortId | 'all' = selectedCohort === 'all' ? funnelFocus : selectedCohort;
 
-  const selectedLabel =
-    selectedCohort === 'all'
-      ? `All 4 Cohorts Combined (n=${active.n})`
-      : `${snapshot.cohorts.find((c) => c.id === selectedCohort)?.targetAgeLabel ?? selectedCohort} (n=${active.n})`;
+  const activeSummary =
+    activeId === 'all'
+      ? {
+          label: 'All 4 Cohorts',
+          n: snapshot.overall.n,
+          stillLiquidCount: snapshot.overall.stillLiquidCount,
+          stillLiquidPct: snapshot.overall.stillLiquidPct,
+          survivedCount: snapshot.overall.survivedCount,
+          survivedPct: snapshot.overall.survivedPct,
+          zombieLiquidCount: snapshot.overall.zombieLiquidCount,
+          zombieLiquidPct: snapshot.overall.zombieLiquidPct,
+          activeSurvivedCount: snapshot.overall.activeSurvivedCount,
+          activeSurvivedPct: snapshot.overall.activeSurvivedPct,
+        }
+      : snapshot.cohorts.find((c) => c.id === activeId) ?? snapshot.cohorts[1] ?? snapshot.cohorts[0];
 
-  const nSafe = Math.max(1, active.n);
-  const wTotal = 680;
-  const maxBar = 520;
-
-  const stages = [
+  const data: FunnelDatum[] = [
     {
-      label: '1. Sampled Cohort Pools',
-      sub: 'Indexed Solana pools in window',
-      count: active.n,
+      stage: 'Sampled Pools',
+      shortLabel: 'Sampled',
+      count: activeSummary.n,
       pct: 100,
-      width: maxBar,
-      color: '#3f495a',
-      textColor: '#ece8df',
+      fill: '#4B586B',
+      dropFromPrevPp: null,
+      note: 'All Solana pools returned by CoinGecko Megafilter for this age window.',
     },
     {
-      label: '2. Still Liquid (Reserve >= $1,000)',
-      sub: 'Includes virtual curve reserves',
-      count: active.stillLiquidCount,
-      pct: active.stillLiquidPct,
-      width: Math.max(12, Math.round((active.stillLiquidCount / nSafe) * maxBar)),
-      color: '#5d6b82',
-      textColor: '#ece8df',
+      stage: 'Still Liquid (>=$1k)',
+      shortLabel: 'Liquid >=$1k',
+      count: activeSummary.stillLiquidCount,
+      pct: activeSummary.stillLiquidPct,
+      fill: '#FFB224',
+      dropFromPrevPp: Number((activeSummary.stillLiquidPct - 100).toFixed(1)),
+      note: 'Includes idle Pump.fun virtual bonding curves (~$1.2k–$1.5k) even at $0 volume.',
     },
     {
-      label: '3. Still Traded (24h Vol > $0)',
-      sub: 'Excludes stagnant 0-vol curves',
-      count: active.stillTradedCount,
-      pct: active.stillTradedPct,
-      width: Math.max(12, Math.round((active.stillTradedCount / nSafe) * maxBar)),
-      color: '#e86a42',
-      textColor: '#ece8df',
+      stage: 'Survived (Liq + Vol>$0)',
+      shortLabel: 'Survived',
+      count: activeSummary.survivedCount,
+      pct: activeSummary.survivedPct,
+      fill: '#00C896',
+      dropFromPrevPp: Number((activeSummary.survivedPct - activeSummary.stillLiquidPct).toFixed(1)),
+      note: 'Primary definition: >=$1,000 reserve AND >$0 24h DEX volume.',
     },
     {
-      label: '4. Survived (Liquid AND Traded)',
-      sub: 'Locked primary survival bar',
-      count: active.survivedCount,
-      pct: active.survivedPct,
-      width: Math.max(12, Math.round((active.survivedCount / nSafe) * maxBar)),
-      color: '#2dc98a',
-      textColor: '#2dc98a',
+      stage: 'Active Flow (>=$100/d)',
+      shortLabel: 'Active >=$100',
+      count: activeSummary.activeSurvivedCount,
+      pct: activeSummary.activeSurvivedPct,
+      fill: '#009E77',
+      dropFromPrevPp: Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1)),
+      note: 'Sensitivity check: >=$1,000 reserve AND >=$100 24h trading volume.',
     },
   ];
 
-  const zombieWidth = Math.max(8, Math.round((active.zombieLiquidCount / nSafe) * maxBar));
-  const activeFlowWidth = Math.max(8, Math.round((active.activeSurvivedCount / nSafe) * maxBar));
+  const zombieDropPp = Number((activeSummary.stillLiquidPct - activeSummary.survivedPct).toFixed(1));
+  const tabs: Array<{ id: CohortId | 'all'; label: string }> = [
+    { id: '0-1d', label: '0–1d' },
+    { id: '7d', label: '7d (Core)' },
+    { id: '14d', label: '14d' },
+    { id: '30d', label: '30d*' },
+    { id: 'all', label: `All (${snapshot.totalSampled})` },
+  ];
+
+  function handleSelect(id: CohortId | 'all') {
+    setFunnelFocus(id);
+    onSelectCohort(id);
+  }
 
   return (
-    <section className="rounded-lg border border-[#252c37] bg-[#12161c] p-5 sm:p-6">
-      <div className="flex flex-col gap-4 border-b border-[#252c37] pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <section id="funnel" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
+      <div className="flex flex-col gap-4 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#e86a42]">
-            Stage-by-Stage Attrition
-          </p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#ece8df]">
-            Solana Long-Tail Survival Funnel
+          <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
+            <span className="rounded bg-[#1B2330] px-1.5 py-0.5 font-semibold text-[#FACC15]">01</span>
+            <span className="text-[#7E8B9E]">SURVIVAL FUNNEL · STEP DROP-OFF</span>
+          </div>
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#F3F6FA] sm:text-2xl">
+            Where liquidity looks alive after trading stops
           </h2>
-          <p className="mt-0.5 text-xs text-[#98a2b3]">{selectedLabel}</p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => onSelectCohort('all')}
-            className={`cursor-pointer rounded px-2.5 py-1.5 text-xs font-medium transition ${
-              selectedCohort === 'all'
-                ? 'bg-[#e86a42] text-[#0b0d10]'
-                : 'border border-[#252c37] bg-[#171c24] text-[#98a2b3] hover:border-[#343d4b] hover:text-[#ece8df]'
-            }`}
-          >
-            All (n={snapshot.totalSampled})
-          </button>
-          {snapshot.cohorts.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => onSelectCohort(c.id)}
-              className={`cursor-pointer rounded px-2.5 py-1.5 font-mono-num text-xs font-medium transition ${
-                selectedCohort === c.id
-                  ? 'bg-[#e86a42] text-[#0b0d10]'
-                  : 'border border-[#252c37] bg-[#171c24] text-[#98a2b3] hover:border-[#343d4b] hover:text-[#ece8df]'
-              }`}
-            >
-              {c.label} ({c.survivedPct}%)
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Funnel cohort selector">
+          {tabs.map((tab) => {
+            const isActive = activeId === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelect(tab.id)}
+                className={`cursor-pointer rounded border px-2.5 py-1 font-mono-num text-xs transition ${
+                  isActive
+                    ? 'border-[#00C896] bg-[#00C896]/15 font-semibold text-[#00C896]'
+                    : 'border-[#232B36] bg-[#11161D] text-[#C4CDD8] hover:border-[#313C4B] hover:text-[#F3F6FA]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_290px]">
-        <div className="overflow-x-auto">
-          <svg
-            viewBox={`0 0 ${wTotal} 285`}
-            className="h-auto w-full min-w-[460px]"
-            role="img"
-            aria-label={`Survival funnel for ${selectedLabel}`}
-          >
-            {stages.map((s, idx) => {
-              const y = idx * 66 + 10;
-              return (
-                <g key={s.label}>
-                  <text x="0" y={y + 13} fill="#ece8df" fontSize="12" fontWeight="600">
-                    {s.label}
-                  </text>
-                  <text x="0" y={y + 28} fill="#98a2b3" fontSize="10.5">
-                    {s.sub}
-                  </text>
-                  <rect x="0" y={y + 35} width={maxBar} height="16" rx="2" fill="#1a2029" />
-                  <rect x="0" y={y + 35} width={s.width} height="16" rx="2" fill={s.color} />
-                  <text
-                    x={maxBar + 16}
-                    y={y + 47}
-                    fill={s.textColor}
-                    fontSize="13"
-                    fontWeight="600"
-                    fontFamily="var(--font-mono), monospace"
+      <div className="mt-5 grid gap-5 lg:grid-cols-12">
+        {/* Main Horizontal Funnel Visual (Recharts) */}
+        <div className="min-w-0 lg:col-span-8">
+          <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3 sm:p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-mono-num text-[#C4CDD8]">
+                Active slice: <strong className="text-[#F3F6FA]">{activeSummary.label}</strong> (n={activeSummary.n})
+              </span>
+              <span className="font-mono-num text-[11px] text-[#7E8B9E]">% of sampled cohort (0–100%)</span>
+            </div>
+
+            <div className="h-[248px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height={248} minWidth={0}>
+                <BarChart data={data} layout="vertical" margin={{ top: 6, right: 94, left: 4, bottom: 6 }} barCategoryGap={14}>
+                  <XAxis
+                    type="number"
+                    domain={[0, 100]}
+                    tickFormatter={(v) => `${v}%`}
+                    tick={{ fill: '#7E8B9E', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                    axisLine={{ stroke: '#232B36' }}
+                    tickLine={{ stroke: '#232B36' }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="shortLabel"
+                    width={102}
+                    tick={{ fill: '#C4CDD8', fontSize: 12, fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0].payload as FunnelDatum;
+                      return (
+                        <div className="max-w-[260px] rounded border border-[#313C4B] bg-[#0A0E14] p-3 text-xs shadow-xl">
+                          <div className="font-semibold text-[#F3F6FA]">{d.stage}</div>
+                          <div className="mt-1 font-mono-num text-sm font-bold" style={{ color: d.fill }}>
+                            {d.pct}% ({d.count}/{activeSummary.n})
+                          </div>
+                          {d.dropFromPrevPp !== null && (
+                            <div className="mt-0.5 font-mono-num text-[11px] text-[#FACC15]">
+                              Step delta: {d.dropFromPrevPp > 0 ? `+${d.dropFromPrevPp}` : d.dropFromPrevPp} pp vs prior stage
+                            </div>
+                          )}
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-[#7E8B9E]">{d.note}</p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="pct" radius={[0, 4, 4, 0]} maxBarSize={36} isAnimationActive={false}>
+                    {data.map((entry) => (
+                      <Cell key={entry.stage} fill={entry.fill} />
+                    ))}
+                    <LabelList
+                      dataKey="pct"
+                      position="right"
+                      formatter={(value) => {
+                        const pctNum = typeof value === 'number' ? value : Number(value ?? 0);
+                        const row = data.find((item) => item.pct === pctNum);
+                        return row ? `${pctNum}% (${row.count})` : `${pctNum}%`;
+                      }}
+                      style={{
+                        fill: '#F3F6FA',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Step-by-step drop-off rail */}
+            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[#232B36] pt-3 sm:grid-cols-3">
+              {data.slice(1).map((step) => (
+                <div
+                  key={step.stage}
+                  className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2"
+                >
+                  <span className="text-[11px] text-[#7E8B9E]">{step.shortLabel}</span>
+                  <span
+                    className={`font-mono-num text-xs font-semibold ${
+                      step.shortLabel === 'Survived' ? 'text-[#FACC15]' : 'text-[#C4CDD8]'
+                    }`}
                   >
-                    {s.pct}% ({s.count}/{active.n})
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+                    {step.dropFromPrevPp} pp
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-3 rounded border border-[#252c37] bg-[#0e1217] p-4">
-          <div>
-            <p className="font-mono-num text-[11px] uppercase tracking-[0.12em] text-[#e3b341]">
-              Diagnostic Split
-            </p>
-            <h3 className="mt-1 text-sm font-semibold text-[#ece8df]">
-              Why Liquidity Alone Misleads
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#98a2b3]">
-              Pump.fun bonding curves retain ~$1.2k–$1.5k reported virtual reserve even after trading stops completely.
+        {/* Editorial Annotation Card: The Zombie Cliff */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-4">
+          <div className="rounded-md border border-[#232B36] border-l-2 border-l-[#FACC15] bg-[#11161D] p-4">
+            <div className="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#FACC15]">
+              LIQUID -&gt; TRADED CLIFF
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="font-mono-num text-4xl font-bold tracking-tight text-[#FFB224]">
+                -{zombieDropPp} pp
+              </span>
+              <span className="font-mono-num text-xs text-[#7E8B9E]">illusion gap</span>
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-[#C4CDD8]">
+              In <strong className="text-[#F3F6FA]">{activeSummary.label}</strong>,{' '}
+              <span className="font-mono-num font-semibold text-[#FFB224]">
+                {activeSummary.zombieLiquidCount}/{activeSummary.n} ({activeSummary.zombieLiquidPct}%)
+              </span>{' '}
+              pools clear the <span className="font-mono-num">$1,000</span> reserve floor yet record{' '}
+              <span className="font-mono-num text-[#F6465D]">$0</span> in 24h volume. Liquidity filters alone mistake
+              idle virtual bonding curves for live markets.
             </p>
           </div>
 
-          <div className="space-y-3 border-t border-[#252c37] pt-3">
-            <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[#e3b341]">Zombie Curves (&gt;=$1k, $0 vol)</span>
-                <span className="font-mono-num font-semibold text-[#e3b341]">
-                  {active.zombieLiquidPct}% ({active.zombieLiquidCount})
-                </span>
-              </div>
-              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-sm bg-[#1a2029]">
-                <div
-                  className="h-full bg-[#e3b341]"
-                  style={{ width: `${Math.min(100, (zombieWidth / maxBar) * 100)}%` }}
-                />
-              </div>
+          {/* 4-Cohort Mini Comparison Strip */}
+          <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3.5">
+            <div className="mb-2.5 flex items-center justify-between text-[11px]">
+              <span className="font-mono-num uppercase tracking-wider text-[#7E8B9E]">All 4 Cohorts</span>
+              <span className="font-mono-num text-[#7E8B9E]">Survived / Zombie</span>
             </div>
-
-            <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[#2dc98a]">Active Sensitivity (&gt;=$100 vol)</span>
-                <span className="font-mono-num font-semibold text-[#2dc98a]">
-                  {active.activeSurvivedPct}% ({active.activeSurvivedCount})
-                </span>
-              </div>
-              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-sm bg-[#1a2029]">
-                <div
-                  className="h-full bg-[#2dc98a]"
-                  style={{ width: `${Math.min(100, (activeFlowWidth / maxBar) * 100)}%` }}
-                />
-              </div>
+            <div className="space-y-2">
+              {snapshot.cohorts.map((c) => {
+                const isCurrent = activeId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelect(c.id)}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded border px-2.5 py-1.5 text-left transition ${
+                      isCurrent
+                        ? 'border-[#00C896]/60 bg-[#00C896]/10'
+                        : 'border-[#232B36] bg-[#151B24] hover:border-[#313C4B]'
+                    }`}
+                  >
+                    <span className="font-mono-num text-xs font-semibold text-[#F3F6FA]">
+                      {c.label}
+                      {c.id === '30d' && <span className="ml-1 text-[#FACC15]">*</span>}
+                    </span>
+                    <div className="flex items-center gap-3 font-mono-num text-xs">
+                      <span className="text-[#00C896]">{c.survivedPct}%</span>
+                      <span className="text-[#7E8B9E]">/</span>
+                      <span className="text-[#FFB224]">{c.zombieLiquidPct}%</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          <div className="border-t border-[#252c37] pt-2.5 text-[11px] text-[#98a2b3]">
-            Locked rule: <span className="text-[#ece8df]">Reserve &gt;= $1,000 AND 24h Vol &gt; $0</span>
+            <p className="mt-2 text-[10px] text-[#7E8B9E]">
+              <span className="text-[#FACC15]">*</span> 30d reflects indexer pruning of dead curves, not token recovery.
+            </p>
           </div>
         </div>
       </div>

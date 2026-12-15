@@ -1,117 +1,181 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import type { CohortId, PoolRecord, SurvivalStatus } from '@/lib/types';
+import { ArrowUpRight, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import type { CohortId, FeaturedComparison, PoolRecord, SurvivalStatus } from '@/lib/types';
 
 interface Props {
   pools: PoolRecord[];
+  featured: FeaturedComparison;
   selectedCohort: CohortId | 'all';
-  onSelectCohort: (id: CohortId | 'all') => void;
+  onSelectCohort: (cohort: CohortId | 'all') => void;
   selectedPool: PoolRecord | null;
   onSelectPool: (pool: PoolRecord) => void;
 }
 
-type SortField = 'createdAt' | 'reserveUsd' | 'volume24hUsd' | 'tx24h';
-
-const PAGE_SIZE = 15;
-
-function statusBadge(status: SurvivalStatus) {
-  switch (status) {
-    case 'survived':
-      return <span className="rounded bg-[#2dc98a]/15 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#2dc98a]">Survived</span>;
-    case 'zombie_liquid':
-      return <span className="rounded bg-[#e3b341]/15 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#e3b341]">Zombie Curve</span>;
-    case 'micro_traded':
-      return <span className="rounded bg-[#e86a42]/15 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#e86a42]">Micro Traded</span>;
-    case 'dead':
-      return <span className="rounded bg-[#e05d6f]/15 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#e05d6f]">Dead</span>;
-  }
-}
+type SortKey = 'volume_desc' | 'reserve_desc' | 'volume_asc' | 'newest';
 
 function fmtUsd(v: number): string {
   if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
-  if (v >= 1_000) return `$${(v / 1_000).toFixed(2)}k`;
-  return `$${v.toFixed(2)}`;
+  if (v >= 1_000) return `$${(v / 1_000).toFixed(1)}k`;
+  if (v >= 1) return `$${v.toFixed(0)}`;
+  if (v > 0) return `$${v.toFixed(2)}`;
+  return '$0';
 }
 
-export function PoolExplorer({ pools, selectedCohort, onSelectCohort, selectedPool, onSelectPool }: Props) {
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<SurvivalStatus | 'all'>('all');
-  const [dexFilter, setDexFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<SortField>('createdAt');
-  const [page, setPage] = useState(1);
+function statusBadge(status: SurvivalStatus): { label: string; cls: string } {
+  if (status === 'survived') {
+    return { label: 'Survived', cls: 'border-[#00C896]/40 bg-[#00C896]/12 text-[#00C896]' };
+  }
+  if (status === 'zombie_liquid') {
+    return { label: 'Zombie Curve', cls: 'border-[#FFB224]/40 bg-[#FFB224]/12 text-[#FFB224]' };
+  }
+  if (status === 'micro_traded') {
+    return { label: 'Micro-traded', cls: 'border-[#F6465D]/40 bg-[#F6465D]/10 text-[#F6465D]' };
+  }
+  return { label: 'Dead', cls: 'border-[#F6465D]/40 bg-[#F6465D]/15 text-[#F6465D]' };
+}
 
-  const dexOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of pools) {
-      counts.set(p.dexId, (counts.get(p.dexId) ?? 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  }, [pools]);
+export function PoolExplorer({
+  pools,
+  featured,
+  selectedCohort,
+  onSelectCohort,
+  selectedPool,
+  onSelectPool,
+}: Props) {
+  const [statusFilter, setStatusFilter] = useState<SurvivalStatus | 'all'>('all');
+  const [sortBy, setSortBy] = useState<SortKey>('volume_desc');
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(25);
+
+  const featuredSurvivor = useMemo(
+    () => (featured.survivorAddress ? pools.find((p) => p.address === featured.survivorAddress) ?? null : null),
+    [pools, featured.survivorAddress],
+  );
+
+  const featuredZombie = useMemo(
+    () => (featured.zombieAddress ? pools.find((p) => p.address === featured.zombieAddress) ?? null : null),
+    [pools, featured.zombieAddress],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return pools
-      .filter((p) => {
-        if (selectedCohort !== 'all' && p.cohortId !== selectedCohort) return false;
-        if (statusFilter !== 'all' && p.status !== statusFilter) return false;
-        if (dexFilter !== 'all' && p.dexId !== dexFilter) return false;
-        if (q && !p.name.toLowerCase().includes(q) && !p.baseSymbol.toLowerCase().includes(q) && !p.address.toLowerCase().includes(q)) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'reserveUsd') return b.reserveUsd - a.reserveUsd;
-        if (sortBy === 'volume24hUsd') return b.volume24hUsd - a.volume24hUsd;
-        if (sortBy === 'tx24h') return b.tx24h - a.tx24h;
-        return b.createdAt.localeCompare(a.createdAt);
-      });
-  }, [pools, selectedCohort, statusFilter, dexFilter, query, sortBy]);
+    const list = pools.filter((p) => {
+      if (selectedCohort !== 'all' && p.cohortId !== selectedCohort) return false;
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${p.baseSymbol} ${p.baseName} ${p.name} ${p.dexName} ${p.address}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'volume_desc') return b.volume24hUsd - a.volume24hUsd || b.reserveUsd - a.reserveUsd;
+      if (sortBy === 'reserve_desc') return b.reserveUsd - a.reserveUsd || b.volume24hUsd - a.volume24hUsd;
+      if (sortBy === 'volume_asc') return a.volume24hUsd - b.volume24hUsd || b.reserveUsd - a.reserveUsd;
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    });
+  }, [pools, selectedCohort, statusFilter, query, sortBy]);
+
+  const visible = filtered.slice(0, limit);
 
   return (
-    <section className="rounded-lg border border-[#252c37] bg-[#12161c] p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-[#252c37] pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <section id="explorer" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#e86a42]">
-            Token &amp; Pool Explorer
-          </p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#ece8df]">
-            Sampled Pool Drill-Down ({filtered.length} matching)
+          <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
+            <span className="rounded bg-[#1B2330] px-1.5 py-0.5 font-semibold text-[#FACC15]">04</span>
+            <span className="text-[#7E8B9E]">POOL EXPLORER · LIVE ON-CHAIN DRILL-DOWN</span>
+          </div>
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#F3F6FA] sm:text-2xl">
+            Inspect any pool&apos;s top holders, mint/freeze flags, and hourly OHLCV
           </h2>
-          <p className="mt-0.5 text-xs text-[#98a2b3]">
-            Select any pool row to inspect token mint, buys/sells split, reserve, and 24h hourly flow.
-          </p>
         </div>
+        <div className="font-mono-num text-xs text-[#7E8B9E]">
+          Showing <span className="text-[#F3F6FA]">{visible.length}</span> of{' '}
+          <span className="text-[#F3F6FA]">{filtered.length}</span> matching pools
+        </div>
+      </div>
 
+      {/* 1-Click Proof Comparison: Featured Survivor vs 7d Zombie Curve */}
+      {(featuredSurvivor || featuredZombie) && (
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {featuredSurvivor && (
+            <button
+              type="button"
+              onClick={() => onSelectPool(featuredSurvivor)}
+              className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[#00C896]/40 bg-[#00C896]/[0.07] p-3.5 text-left transition hover:border-[#00C896] hover:bg-[#00C896]/12"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 font-mono-num text-[10px] uppercase tracking-wider text-[#00C896]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  PROOF A · ACTIVE SURVIVOR ({featuredSurvivor.cohortId})
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#F3F6FA]">
+                  {featuredSurvivor.baseSymbol} / {featuredSurvivor.quoteSymbol}{' '}
+                  <span className="font-normal text-[#7E8B9E]">on {featuredSurvivor.dexName}</span>
+                </div>
+                <div className="mt-1 font-mono-num text-xs text-[#C4CDD8]">
+                  Reserve <span className="text-[#F3F6FA]">{fmtUsd(featuredSurvivor.reserveUsd)}</span> · 24h Vol{' '}
+                  <span className="text-[#00C896]">{fmtUsd(featuredSurvivor.volume24hUsd)}</span>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#00C896]/40 bg-[#11161D] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#00C896] transition group-hover:bg-[#00C896] group-hover:text-[#0A0E14]">
+                Inspect <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          )}
+
+          {featuredZombie && (
+            <button
+              type="button"
+              onClick={() => onSelectPool(featuredZombie)}
+              className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[#FFB224]/40 bg-[#FFB224]/[0.07] p-3.5 text-left transition hover:border-[#FFB224] hover:bg-[#FFB224]/12"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 font-mono-num text-[10px] uppercase tracking-wider text-[#FFB224]">
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                  PROOF B · 7D ZOMBIE CURVE ({featuredZombie.cohortId})
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#F3F6FA]">
+                  {featuredZombie.baseSymbol} / {featuredZombie.quoteSymbol}{' '}
+                  <span className="font-normal text-[#7E8B9E]">on {featuredZombie.dexName}</span>
+                </div>
+                <div className="mt-1 font-mono-num text-xs text-[#C4CDD8]">
+                  Reserve <span className="text-[#FFB224]">{fmtUsd(featuredZombie.reserveUsd)}</span> · 24h Vol{' '}
+                  <span className="text-[#F6465D]">{fmtUsd(featuredZombie.volume24hUsd)}</span>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#FFB224]/40 bg-[#11161D] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#FFB224] transition group-hover:bg-[#FFB224] group-hover:text-[#0A0E14]">
+                Inspect <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Filter Controls */}
+      <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#98a2b3]" />
+          <div className="relative flex-1 sm:w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7E8B9E]" />
             <input
               type="text"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search ticker or pool..."
-              className="w-48 rounded border border-[#252c37] bg-[#0e1217] py-1.5 pl-8 pr-2.5 text-xs text-[#ece8df] placeholder-[#6f7a8c] focus:border-[#e86a42] focus:outline-none"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter ticker, DEX, or address..."
+              aria-label="Filter pools"
+              className="w-full rounded border border-[#232B36] bg-[#11161D] py-1.5 pr-3 pl-8 text-xs text-[#F3F6FA] placeholder-[#7E8B9E] focus:border-[#00C896] focus:outline-none"
             />
           </div>
 
           <select
             aria-label="Filter by cohort"
             value={selectedCohort}
-            onChange={(e) => {
-              onSelectCohort(e.target.value as CohortId | 'all');
-              setPage(1);
-            }}
-            className="rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1.5 text-xs text-[#ece8df] focus:border-[#e86a42] focus:outline-none"
+            onChange={(e) => onSelectCohort(e.target.value as CohortId | 'all')}
+            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F3F6FA] focus:border-[#00C896] focus:outline-none"
           >
             <option value="all">All Cohorts</option>
             <option value="0-1d">0–1d</option>
@@ -123,138 +187,146 @@ export function PoolExplorer({ pools, selectedCohort, onSelectCohort, selectedPo
           <select
             aria-label="Filter by status"
             value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as SurvivalStatus | 'all');
-              setPage(1);
-            }}
-            className="rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1.5 text-xs text-[#ece8df] focus:border-[#e86a42] focus:outline-none"
+            onChange={(e) => setStatusFilter(e.target.value as SurvivalStatus | 'all')}
+            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F3F6FA] focus:border-[#00C896] focus:outline-none"
           >
             <option value="all">All Statuses</option>
-            <option value="survived">Survived (&gt;=$1k &amp; Vol&gt;$0)</option>
-            <option value="zombie_liquid">Zombie Curve (&gt;=$1k, $0 Vol)</option>
-            <option value="micro_traded">Micro Traded (&lt;$1k, Vol&gt;$0)</option>
-            <option value="dead">Dead (&lt;$1k &amp; $0 Vol)</option>
-          </select>
-
-          <select
-            aria-label="Filter by DEX"
-            value={dexFilter}
-            onChange={(e) => {
-              setDexFilter(e.target.value);
-              setPage(1);
-            }}
-            className="rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1.5 text-xs text-[#ece8df] focus:border-[#e86a42] focus:outline-none"
-          >
-            <option value="all">All DEXes</option>
-            {dexOptions.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
+            <option value="survived">Survived</option>
+            <option value="zombie_liquid">Zombie Curve</option>
+            <option value="micro_traded">Micro-traded</option>
+            <option value="dead">Dead</option>
           </select>
 
           <select
             aria-label="Sort pools"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortField)}
-            className="rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1.5 text-xs text-[#ece8df] focus:border-[#e86a42] focus:outline-none"
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F3F6FA] focus:border-[#00C896] focus:outline-none"
           >
-            <option value="createdAt">Newest Created</option>
-            <option value="volume24hUsd">Highest 24h Vol</option>
-            <option value="reserveUsd">Highest Reserve</option>
-            <option value="tx24h">Most 24h Txns</option>
+            <option value="volume_desc">Sort: 24h Volume High</option>
+            <option value="reserve_desc">Sort: Reserve High</option>
+            <option value="volume_asc">Sort: 24h Volume Low ($0 first)</option>
+            <option value="newest">Sort: Newest Created</option>
           </select>
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+      {/* Desktop Explorer Table */}
+      <div className="mt-4 hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#252c37] text-[11px] uppercase tracking-wider text-[#98a2b3]">
-              <th className="py-2.5 pr-3 font-medium">Pool / Token</th>
-              <th className="py-2.5 px-2.5 font-medium">Cohort</th>
-              <th className="py-2.5 px-2.5 font-medium">DEX</th>
-              <th className="py-2.5 px-2.5 font-medium">Reserve USD</th>
-              <th className="py-2.5 px-2.5 font-medium">24h Volume</th>
-              <th className="py-2.5 px-2.5 font-medium">24h Txns (B/S)</th>
-              <th className="py-2.5 px-2.5 font-medium">24h %</th>
-              <th className="py-2.5 pl-2.5 font-medium">Classification</th>
+            <tr className="border-b border-[#232B36] font-mono-num text-[11px] uppercase tracking-wider text-[#7E8B9E]">
+              <th className="py-2.5 pr-4 font-medium">Token / Pair</th>
+              <th className="px-3 py-2.5 font-medium">Cohort</th>
+              <th className="px-3 py-2.5 font-medium">Venue</th>
+              <th className="px-3 py-2.5 font-medium">Status</th>
+              <th className="px-3 py-2.5 text-right font-medium">Reserve USD</th>
+              <th className="px-3 py-2.5 text-right font-medium">24h Volume</th>
+              <th className="px-3 py-2.5 text-right font-medium">24h Tx</th>
+              <th className="py-2.5 pl-3 text-right font-medium">Inspect</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1e242e]">
-            {visible.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-[#98a2b3]">
-                  No pools match the current filters.
-                </td>
-              </tr>
-            ) : (
-              visible.map((p) => {
-                const isSelected = selectedPool?.address === p.address;
-                return (
-                  <tr
-                    key={`${p.cohortId}-${p.address}`}
-                    onClick={() => onSelectPool(p)}
-                    className={`cursor-pointer transition ${
-                      isSelected ? 'bg-[#e86a42]/12' : 'hover:bg-[#171c24]'
+          <tbody className="divide-y divide-[#232B36]">
+            {visible.map((pool) => {
+              const badge = statusBadge(pool.status);
+              const isSelected = selectedPool?.address === pool.address;
+              return (
+                <tr
+                  key={pool.id}
+                  onClick={() => onSelectPool(pool)}
+                  className={`cursor-pointer transition ${
+                    isSelected ? 'bg-[#00C896]/12' : 'hover:bg-[#1B2330]/80'
+                  }`}
+                >
+                  <td className="py-3 pr-4">
+                    <div className="font-semibold text-[#F3F6FA]">
+                      {pool.baseSymbol} <span className="font-normal text-[#7E8B9E]">/ {pool.quoteSymbol}</span>
+                    </div>
+                    <div className="max-w-[220px] truncate text-[11px] text-[#7E8B9E]">{pool.baseName}</div>
+                  </td>
+                  <td className="px-3 py-3 font-mono-num text-[#C4CDD8]">{pool.cohortId}</td>
+                  <td className="px-3 py-3 text-[#C4CDD8]">{pool.dexName}</td>
+                  <td className="px-3 py-3">
+                    <span className={`inline-block rounded border px-2 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono-num text-[#F3F6FA]">{fmtUsd(pool.reserveUsd)}</td>
+                  <td
+                    className={`px-3 py-3 text-right font-mono-num font-semibold ${
+                      pool.volume24hUsd > 0 ? 'text-[#00C896]' : 'text-[#F6465D]'
                     }`}
                   >
-                    <td className="py-2.5 pr-3">
-                      <div className="font-medium text-[#ece8df]">{p.name}</div>
-                      <div className="font-mono-num text-[11px] text-[#98a2b3]">
-                        {p.address.slice(0, 6)}...{p.address.slice(-4)}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono-num text-[#ece8df]">{p.cohortId}</td>
-                    <td className="py-2.5 px-2.5 font-mono-num text-[#98a2b3]">{p.dexId}</td>
-                    <td className="py-2.5 px-2.5 font-mono-num text-[#ece8df]">{fmtUsd(p.reserveUsd)}</td>
-                    <td className="py-2.5 px-2.5 font-mono-num text-[#ece8df]">{fmtUsd(p.volume24hUsd)}</td>
-                    <td className="py-2.5 px-2.5 font-mono-num text-[#98a2b3]">
-                      <span className="text-[#ece8df]">{p.tx24h}</span> ({p.buys24h}/{p.sells24h})
-                    </td>
-                    <td
-                      className={`py-2.5 px-2.5 font-mono-num ${
-                        (p.priceChangeH24 ?? 0) > 0
-                          ? 'text-[#2dc98a]'
-                          : (p.priceChangeH24 ?? 0) < 0
-                            ? 'text-[#e05d6f]'
-                            : 'text-[#98a2b3]'
-                      }`}
-                    >
-                      {p.priceChangeH24 === null ? '—' : `${p.priceChangeH24 > 0 ? '+' : ''}${p.priceChangeH24.toFixed(1)}%`}
-                    </td>
-                    <td className="py-2.5 pl-2.5">{statusBadge(p.status)}</td>
-                  </tr>
-                );
-              })
+                    {fmtUsd(pool.volume24hUsd)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono-num text-[#C4CDD8]">{pool.tx24h.toLocaleString('en-US')}</td>
+                  <td className="py-3 pl-3 text-right">
+                    <span className="inline-flex items-center gap-1 rounded border border-[#232B36] bg-[#11161D] px-2 py-1 font-mono-num text-[10px] text-[#C4CDD8] hover:border-[#00C896] hover:text-[#00C896]">
+                      Drill-down <ArrowUpRight className="h-3 w-3" />
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={8} className="py-8 text-center text-xs text-[#7E8B9E]">
+                  No pools match the current filter combination.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-[#252c37] pt-3 text-xs text-[#98a2b3]">
-        <span className="font-mono-num">
-          Page {currentPage} of {totalPages}
-        </span>
-        <div className="flex items-center gap-2">
+      {/* Mobile 390px Card Stack */}
+      <div className="mt-4 space-y-2.5 md:hidden">
+        {visible.slice(0, 15).map((pool) => {
+          const badge = statusBadge(pool.status);
+          return (
+            <button
+              key={pool.id}
+              type="button"
+              onClick={() => onSelectPool(pool)}
+              className="block w-full rounded-md border border-[#232B36] bg-[#11161D] p-3 text-left transition hover:border-[#313C4B]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-[#F3F6FA]">
+                    {pool.baseSymbol} <span className="font-normal text-[#7E8B9E]">/ {pool.quoteSymbol}</span>
+                  </div>
+                  <div className="mt-0.5 font-mono-num text-[11px] text-[#7E8B9E]">
+                    {pool.cohortId} · {pool.dexName}
+                  </div>
+                </div>
+                <span className={`shrink-0 rounded border px-2 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}>
+                  {badge.label}
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-center justify-between border-t border-[#232B36] pt-2 font-mono-num text-xs">
+                <span className="text-[#C4CDD8]">
+                  Liq: <strong className="text-[#F3F6FA]">{fmtUsd(pool.reserveUsd)}</strong>
+                </span>
+                <span className={pool.volume24hUsd > 0 ? 'font-semibold text-[#00C896]' : 'font-semibold text-[#F6465D]'}>
+                  Vol: {fmtUsd(pool.volume24hUsd)}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {filtered.length > limit && (
+        <div className="mt-4 flex justify-center">
           <button
             type="button"
-            disabled={currentPage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1 text-xs text-[#ece8df] disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => setLimit((prev) => prev + 25)}
+            className="cursor-pointer rounded border border-[#313C4B] bg-[#11161D] px-4 py-1.5 font-mono-num text-xs text-[#C4CDD8] transition hover:border-[#00C896] hover:text-[#F3F6FA]"
           >
-            <ChevronLeft className="h-3.5 w-3.5" /> Prev
-          </button>
-          <button
-            type="button"
-            disabled={currentPage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#252c37] bg-[#0e1217] px-2.5 py-1 text-xs text-[#ece8df] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next <ChevronRight className="h-3.5 w-3.5" />
+            Load 25 more ({filtered.length - limit} remaining)
           </button>
         </div>
-      </div>
+      )}
     </section>
   );
 }

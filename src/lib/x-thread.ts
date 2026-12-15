@@ -42,12 +42,12 @@ export function buildXThread(
     {
       index: 1,
       title: '1/5 Live Cohort Hook',
-      text: `Most Solana pools look "liquid" long after trading dies.\n\nn=${totalN} pools via @coingecko Megafilter (${tsUtc}):\n• 0–1d survived: ${p0}\n• 7d: ${p7}\n• 14d: ${p14}\n• 30d: ${p30}\n\nWhat reserve metrics hide:`,
+      text: `Most Solana launches look liquid. Few still trade.\n\nn=${totalN} pools via @coingecko Megafilter (${tsUtc}):\n• 0–1d survived: ${p0}\n• 7d: ${p7}\n• 14d: ${p14}\n• 30d: ${p30}\n\nWhat reserve metrics hide:`,
     },
     {
       index: 2,
       title: '2/5 Virtual Reserve Illusion',
-      text: `Survival = Reserve >= $1,000 AND 24h Vol > $0.\n\nIn 7d (n=${c7?.n ?? 0}):\n• ${liq7} show >= $1k reserve\n• Only ${vol7} saw ANY 24h volume\n• ${zombie7} are zombie bonding curves ($0 traded)\n• Active (>=$100/d): ${active7}`,
+      text: `Survived = Reserve >= $1,000 AND 24h Vol > $0.\n\nIn 7d (n=${c7?.n ?? 0}):\n• ${liq7} show >= $1k reserve\n• Only ${vol7} saw ANY 24h volume\n• ${zombie7} are zombie bonding curves ($0 traded)\n• Active (>=$100/d): ${active7}`,
     },
     {
       index: 3,
@@ -62,7 +62,7 @@ export function buildXThread(
     {
       index: 5,
       title: '5/5 Explore Live Data',
-      text: `Explore LongTail Survival:\n• 4-stage attrition funnel\n• Cohort percentiles & DEX mix\n• Live token drill-down & hourly flow\n\nSnapshot: ${tsUtc} | n=${totalN} pools\nPowered by CoinGecko Analyst API`,
+      text: `Explore LongTail Survival:\n• Funnel + 100-dot cohort chart\n• Top-10 holders, mint/freeze & OHLCV\n• Live copy-ready thread\n\nSnapshot: ${tsUtc} | n=${totalN}\nPowered by CoinGecko Onchain API`,
     },
   ];
 }

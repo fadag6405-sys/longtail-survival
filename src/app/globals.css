@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0b0d10;
-  --surface: #12161c;
-  --surface-elevated: #171c24;
-  --border: #252c37;
-  --border-strong: #343d4b;
-  --ink: #ece8df;
-  --ink-muted: #98a2b3;
-  --accent: #e86a42;
-  --emerald: #2dc98a;
-  --amber: #e3b341;
-  --rose: #e05d6f;
+  --bg: #0a0e14;
+  --bg-subtle: #11161d;
+  --panel: #151b24;
+  --panel-hover: #1b2330;
+  --border: #232b36;
+  --border-strong: #313c4b;
+  --ink: #f3f6fa;
+  --ink-secondary: #c4cdd8;
+  --ink-muted: #7e8b9e;
+  --survived: #00c896;
+  --zombie: #ffb224;
+  --fragile: #f6465d;
+  --annotation: #facc15;
   --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -20,12 +22,18 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
 html,
 body {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 .font-mono-num {
@@ -35,4 +43,23 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for dark editorial tables & drawer */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0e14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232b36;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #313c4b;
 }

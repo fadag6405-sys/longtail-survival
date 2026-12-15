@@ -1,45 +1,34 @@
-# LongTail Survival — Demo Video Script & Production Guide (<= 3 Minutes)
+# LongTail Survival: Demo Video Script (target 2:40, hard cap 2:50)
 
-- **Target Duration:** `68s` (`1m 08s`, well under the `3m 00s` limit)
-- **Format:** `1920x1080` (`16:9`), `30 fps`, H.264 MP4 (`docs/demo/longtail-survival-demo.mp4`)
-- **Primary Data Reference:** Live CoinGecko Analyst API snapshot (`n=400` Solana pools across `0–1d`, `7d`, `14d`, `30d` cohorts, `2026-12-14 00:25 UTC`)
+Record from the **live Vercel URL** at 1440×900 (browser zoom 100%, dark OS theme). Click **Refresh** once before recording. Read the hero numbers aloud as they appear on screen. **Do not read numbers from this script**, because live data drifts. `[n]`, `[X%]` and similar are placeholders for the on-screen values.
 
----
+> Before recording: open `/api/health` in a separate tab, confirm `hasApiKey: true`, then close the tab. Never show it or `.env` on camera.
 
-## Shotlist & Narration Timeline
+| Time | Shot (screen action) | Voiceover |
+|---|---|---|
+| 0:00–0:12 | Hero, held still. Cursor rests on the headline. | "Most Solana launches look liquid. Few still trade. LongTail Survival measures that, using live CoinGecko onchain data." |
+| 0:12–0:25 | Hover Day-7 Survived, then Day-7 Zombie, then the n/timestamp badge. | "In this snapshot of [n] indexed Solana pools, only [X%] of 7-day-old pools still have liquidity *and* trading. [Y%] are zombies: they still show a thousand dollars or more of reserve, but zero volume." |
+| 0:25–0:40 | Scroll to the 3 insight cards and point to *Virtual Reserve Illusion*. | "That's the Virtual Reserve Illusion. Abandoned Pump.fun bonding curves keep reporting about $1.2–1.5k in virtual reserve after trading dies, so liquidity alone overcounts survivors." |
+| 0:40–1:00 | Section 01 funnel with the 7d tab active. Then click 0–1d → 7d → 30d. | "The funnel goes sampled, liquid, traded, survived. The yellow annotation marks the big drop: liquid to traded. Day 0 to 1 mostly trades. By day 7, trading collapses." |
+| 1:00–1:15 | Section 02, the 100-dot chart. Sweep across the cohorts. | "Every dot is one real pool. Emerald survived, amber zombie, red fragile. Day 7 is mostly amber." |
+| 1:15–1:25 | Section 03 matrix. Point to the 30d asterisk footnote. | "Every cell shows percent and count. Thirty-day survival looks higher, but that's indexer pruning: dead curves drop out. We flag it instead of hiding it." |
+| 1:25–1:50 | Section 04: click **Proof B (7d zombie)**. The drawer opens. Scroll through the reserve vs $0 volume, flat OHLCV, score and risk flags. | "Here's a zombie. About $1.4k reserve, zero 24h volume, a flat hourly chart. The score breaks down into liquidity, volume, holders and authorities, and the flags explain why in plain English." |
+| 1:50–2:10 | Close the drawer and click **Proof A (survivor)**. Show mint/freeze *Renounced*, the top-10 holder bar, top holders with the LP tag, the sparkline and the Solscan link. | "Compare a survivor. Mint and freeze authority renounced, top-10 holders around [Z%], real hourly flow. Each pool links to GeckoTerminal and Solscan so anyone can verify on-chain." |
+| 2:10–2:25 | Section 05A X thread. Click **Copy** on the hook post. | "The X thread is built from the same snapshot state, so every number matches the dashboard. Copy and post." |
+| 2:25–2:40 | Section 05B methodology. Slow scroll. | "Methodology is up front: about 100 pools per cohort from the CoinGecko megafilter. Not a census. Window compression and survivorship bias are disclosed. The score is ours, not a CoinGecko field, and it isn't financial advice." |
+| 2:40–2:50 | Return to the hero and fade out. | "LongTail Survival: liquidity is easy to fake, trading isn't. Built on the CoinGecko API, for Solana." |
 
-### Scene 1 (0:00 – 0:08) · Editorial Hook
-- **Visual:** Obsidian terminal opening card (`#0b0d10` canvas, `#e86a42` terracotta title bar).
-- **On-Screen Text:** `LongTail Survival — Most Solana pools look "liquid" long after trading dies.`
-- **Voiceover:**
-  "If you measure Solana token survival by liquidity alone, the numbers lie. Here is what live CoinGecko Onchain Megafilter data actually shows across 400 Solana pools."
+## Shot checklist
 
-### Scene 2 (0:08 – 0:22) · Hero Metrics & 4-Stage Survival Funnel (`dashboard-desktop.png`)
-- **Visual:** Desktop screenshot of Hero KPI strip + Survival Funnel SVG (`All 4 Cohorts n=400`).
-- **On-Screen Callout:** `73.3% Reserve >= $1k | Only 24.8% Survive (>= $1k AND 24h Vol > $0)`
-- **Voiceover:**
-  "Look at the top funnel across 400 sampled pools: 73.3% clear $1,000 in reported reserve. Yet once we filter for 24-hour volume above zero, only 24.8% survive overall—and in the 7-day cohort, 56% are zombie bonding curves holding virtual reserves with zero daily trades."
+- [ ] Hero numbers, n and UTC timestamp are clearly readable.
+- [ ] The funnel drop-off annotation is visible.
+- [ ] Both drill-downs (zombie and survivor) are shown, with holders, authorities and OHLCV.
+- [ ] The X thread copy is shown.
+- [ ] The methodology/bias caveat is shown.
+- [ ] No `.env`, API key, terminal or Vercel env page appears on screen.
+- [ ] Total length is ≤ 2:50.
 
-### Scene 3 (0:22 – 0:34) · Cohort Benchmarks & Explorer (`cohorts-explorer.png`)
-- **Visual:** Desktop scroll onto Cohort Survival Table + Sampled Pool Drill-Down Table.
-- **On-Screen Callout:** `0-1d: 65% | 7d: 0% | 14d: 18% | 30d: 16% (DEX mix shifts to PumpSwap/AMMs)`
-- **Voiceover:**
-  "In the cohort table, clicking any row filters the funnel and pool explorer immediately. You can watch Pump.fun bonding curves dominate launch day and then fall off by day 14 and day 30 as PumpSwap, Raydium, and Meteora pools persist."
+## Notes
 
-### Scene 4 (0:34 – 0:46) · Token Drill-Down & Server Proxy (`drilldown-drawer.png`)
-- **Visual:** Open Token Drill-Down drawer (`RPTO / SOL`, `Reserve $1.50k PASS`, `Vol $17.30 PASS`, `4 Buys / 1 Sells`).
-- **On-Screen Callout:** `Server-side /api/pool/[address] · Zero API key exposure in client bundle`
-- **Voiceover:**
-  "Clicking any pool opens a live drill-down powered strictly by Next.js server routes—checking both survival rules, 24-hour buy-sell pressure, pool age, contract addresses, and hourly CoinGecko OHLCV trajectories without ever exposing our API key."
-
-### Scene 5 (0:46 – 0:57) · Live State-Synced X Thread (`x-thread.png`)
-- **Visual:** Copy X Thread panel (5 posts synced to `n=400`, `2026-12-14 00:25 UTC`).
-- **On-Screen Callout:** `5-post analytical X thread computed directly from live snapshot state`
-- **Voiceover:**
-  "For media and distribution, the five-post X thread reads straight from the exact same live JSON state—zero hardcoded metrics, ready to copy post-by-post or as a complete thread."
-
-### Scene 6 (0:57 – 1:08) · Methodology & Survivorship Bias (`methodology-bias.png`)
-- **Visual:** Methodology & Survivorship Bias section + footer attribution (`Powered by CoinGecko`).
-- **On-Screen Callout:** `Transparent n, UTC timestamp, DEX window spans & survivorship bias guardrails`
-- **Voiceover:**
-  "Finally, we lock our definition and document survivorship bias upfront: older cohorts compress fewer inactive curves, so 30-day survival ticks up relative to day 7. Always benchmark indexed cohorts—never claim a full launchpad census."
+- `docs/demo/longtail-survival-demo.mp4` is a **stale pre-polish draft** (61s, old UI). Re-record from the live URL and upload to YouTube/Loom as unlisted. Do not submit the old file.
+- If CoinGecko rate-limits during recording (the badge shows CACHED or an error), wait about 60s and click Refresh.

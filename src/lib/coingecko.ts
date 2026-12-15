@@ -1,52 +1,210 @@
-import { COHORT_SPECS, LOCKED_DEFINITION, classifyPool, summarizeCohort, summarizeOverall } from './survival';
-import type { CohortId, CohortSpec, DashboardSnapshot, PoolRecord } from './types';
+import { z } from 'zod';
+import {
+  COHORT_SPECS,
+  LOCKED_DEFINITION,
+  SCORE_DISCLAIMER,
+  classifyPool,
+  computeSurvivalScore,
+  deriveRiskFlags,
+  generateSnapshotInsights,
+  pickFeaturedComparison,
+  summarizeCohort,
+  summarizeOverall,
+} from './survival';
+import type {
+  CohortId,
+  CohortSpec,
+  DashboardSnapshot,
+  PoolDrilldownDetail,
+  PoolRecord,
+  TokenSecurityInfo,
+  TopHolderItem,
+} from './types';
 import { buildXThread } from './x-thread';
 
 const CG_BASE = 'https://pro-api.coingecko.com/api/v3';
 const CACHE_TTL_MS = 180_000;
+const DETAIL_CACHE_TTL_MS = 180_000;
+const REQUEST_TIMEOUT_MS = 8_000;
+const MAX_CONCURRENCY = 6;
+const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}$/;
 
-interface CgTokenAttr {
-  address?: string;
-  name?: string;
-  symbol?: string;
-  image_url?: string | null;
-}
+const numLike = z.union([z.number(), z.string()]).nullable().optional();
 
-interface CgIncludedItem {
-  id: string;
-  type: string;
-  attributes?: CgTokenAttr;
-}
+const cgIncludedSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  attributes: z
+    .object({
+      address: z.string().nullable().optional(),
+      name: z.string().nullable().optional(),
+      symbol: z.string().nullable().optional(),
+      image_url: z.string().nullable().optional(),
+      coingecko_coin_id: z.string().nullable().optional(),
+    })
+    .optional(),
+});
 
-interface CgPoolItem {
-  id: string;
-  type: string;
-  attributes: {
-    address: string;
-    name: string;
-    pool_created_at: string;
-    reserve_in_usd?: string | number | null;
-    volume_usd?: { h24?: string | number | null };
-    fdv_usd?: string | number | null;
-    market_cap_usd?: string | number | null;
-    base_token_price_usd?: string | number | null;
-    price_change_percentage?: { m5?: string | null; h1?: string | null; h6?: string | null; h24?: string | null };
-    transactions?: { h24?: { buys?: number; sells?: number } };
-  };
-  relationships?: {
-    base_token?: { data?: { id?: string } };
-    quote_token?: { data?: { id?: string } };
-    dex?: { data?: { id?: string } };
-  };
-}
+const cgPoolItemSchema = z.object({
+  id: z.string(),
+  type: z.string().optional(),
+  attributes: z.object({
+    address: z.string(),
+    name: z.string().optional().default(''),
+    pool_created_at: z.string().nullable().optional(),
+    reserve_in_usd: numLike,
+    volume_usd: z.object({ h24: numLike }).nullable().optional(),
+    fdv_usd: numLike,
+    market_cap_usd: numLike,
+    base_token_price_usd: numLike,
+    locked_liquidity_percentage: numLike,
+    price_change_percentage: z
+      .object({
+        m5: numLike,
+        h1: numLike,
+        h6: numLike,
+        h24: numLike,
+      })
+      .nullable()
+      .optional(),
+    transactions: z
+      .object({
+        h24: z
+          .object({
+            buys: numLike,
+            sells: numLike,
+          })
+          .nullable()
+          .optional(),
+      })
+      .nullable()
+      .optional(),
+  }),
+  relationships: z
+    .object({
+      base_token: z.object({ data: z.object({ id: z.string().optional() }).nullable().optional() }).optional(),
+      quote_token: z.object({ data: z.object({ id: z.string().optional() }).nullable().optional() }).optional(),
+      dex: z.object({ data: z.object({ id: z.string().optional() }).nullable().optional() }).optional(),
+    })
+    .optional(),
+});
 
-interface CgResponse {
-  data?: CgPoolItem[];
-  included?: CgIncludedItem[];
-}
+const cgMegafilterResponseSchema = z.object({
+  data: z.array(cgPoolItemSchema).optional().default([]),
+  included: z.array(cgIncludedSchema).optional().default([]),
+});
+
+const cgSinglePoolResponseSchema = z.object({
+  data: cgPoolItemSchema.optional(),
+  included: z.array(cgIncludedSchema).optional().default([]),
+});
+
+const cgOhlcvResponseSchema = z.object({
+  data: z
+    .object({
+      attributes: z
+        .object({
+          ohlcv_list: z.array(z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])).optional().default([]),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+const cgTokenInfoResponseSchema = z.object({
+  data: z
+    .object({
+      attributes: z
+        .object({
+          address: z.string().nullable().optional(),
+          gt_score: numLike,
+          gt_score_details: z
+            .object({
+              pool: numLike,
+              transaction: numLike,
+              creation: numLike,
+              info: numLike,
+              holders: numLike,
+            })
+            .nullable()
+            .optional(),
+          mint_authority: z.union([z.string(), z.boolean()]).nullable().optional(),
+          freeze_authority: z.union([z.string(), z.boolean()]).nullable().optional(),
+          holders: z
+            .object({
+              count: numLike,
+              distribution_percentage: z
+                .object({
+                  top_10: numLike,
+                })
+                .nullable()
+                .optional(),
+              last_updated: z.string().nullable().optional(),
+            })
+            .nullable()
+            .optional(),
+          developer_holding_percentage: numLike,
+          is_honeypot: z.union([z.boolean(), z.string()]).nullable().optional(),
+          image_url: z.string().nullable().optional(),
+          twitter_handle: z.string().nullable().optional(),
+          websites: z.array(z.string()).nullable().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+const cgTopHoldersResponseSchema = z.object({
+  data: z
+    .object({
+      attributes: z
+        .object({
+          last_updated_at: z.string().nullable().optional(),
+          holders: z
+            .array(
+              z.object({
+                rank: numLike,
+                address: z.string(),
+                label: z.string().nullable().optional(),
+                amount: numLike,
+                percentage: numLike,
+                value: numLike,
+              }),
+            )
+            .optional()
+            .default([]),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+type CgIncludedItem = z.infer<typeof cgIncludedSchema>;
+type CgPoolItem = z.infer<typeof cgPoolItemSchema>;
 
 const snapshotCache = new Map<number, { data: DashboardSnapshot; expiresAt: number }>();
 const inflightRequests = new Map<number, Promise<DashboardSnapshot>>();
+
+const detailCache = new Map<string, { data: PoolDrilldownDetail; expiresAt: number }>();
+const inflightDetailRequests = new Map<string, Promise<PoolDrilldownDetail>>();
+
+// Lightweight semaphore to cap concurrent upstream CoinGecko requests at MAX_CONCURRENCY
+let activeRequests = 0;
+const waitQueue: Array<() => void> = [];
+
+async function withConcurrencyLimit<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeRequests >= MAX_CONCURRENCY) {
+    await new Promise<void>((resolve) => waitQueue.push(resolve));
+  }
+  activeRequests++;
+  try {
+    return await fn();
+  } finally {
+    activeRequests--;
+    const next = waitQueue.shift();
+    if (next) next();
+  }
+}
 
 function requireApiKey(): string {
   if (typeof window !== 'undefined') {
@@ -54,7 +212,7 @@ function requireApiKey(): string {
   }
   const key = process.env.COINGECKO_API_KEY?.trim();
   if (!key) {
-    throw new Error('Missing COINGECKO_API_KEY environment variable on server.');
+    throw new Error('Server configuration error: CoinGecko API key is not set.');
   }
   return key;
 }
@@ -65,7 +223,28 @@ function toNum(v: string | number | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-async function fetchCgJson<T>(path: string, searchParams?: Record<string, string | number>): Promise<T> {
+function normalizeAuthorityFlag(v: string | boolean | null | undefined): 'yes' | 'no' | null {
+  if (v === true) return 'yes';
+  if (v === false) return 'no';
+  if (typeof v === 'string') {
+    const low = v.trim().toLowerCase();
+    if (low === 'yes' || low === 'true' || low === 'enabled' || low === 'active') return 'yes';
+    if (low === 'no' || low === 'false' || low === 'disabled' || low === 'renounced') return 'no';
+  }
+  return null;
+}
+
+function extractSolanaAddressFromRelId(relId: string | null | undefined): string | null {
+  if (!relId) return null;
+  const stripped = relId.startsWith('solana_') ? relId.slice('solana_'.length) : relId;
+  return BASE58_RE.test(stripped) ? stripped : null;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchCgJson(path: string, searchParams?: Record<string, string | number>): Promise<unknown> {
   const apiKey = requireApiKey();
   const url = new URL(`${CG_BASE}${path}`);
   if (searchParams) {
@@ -73,18 +252,51 @@ async function fetchCgJson<T>(path: string, searchParams?: Record<string, string
       url.searchParams.set(k, String(v));
     }
   }
-  const res = await fetch(url.toString(), {
-    headers: {
-      'x-cg-pro-api-key': apiKey,
-      accept: 'application/json',
-    },
-    cache: 'no-store',
+
+  return withConcurrencyLimit(async () => {
+    let lastStatus: number | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url.toString(), {
+          headers: {
+            'x-cg-pro-api-key': apiKey,
+            accept: 'application/json',
+          },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+
+        if (res.ok) {
+          return await res.json();
+        }
+
+        lastStatus = res.status;
+        // Retry once on transient rate limit or 5xx upstream errors
+        if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+          await sleep(450);
+          continue;
+        }
+        break;
+      } catch {
+        if (attempt === 0) {
+          await sleep(450);
+          continue;
+        }
+        throw new Error('CoinGecko upstream request timed out or failed.');
+      }
+    }
+
+    if (lastStatus === 429) {
+      throw new Error('CoinGecko upstream rate-limited (HTTP 429).');
+    }
+    if (lastStatus === 401 || lastStatus === 403) {
+      throw new Error(`CoinGecko upstream authorization failed (HTTP ${lastStatus}).`);
+    }
+    if (lastStatus === 404) {
+      throw new Error('CoinGecko resource not found (HTTP 404).');
+    }
+    throw new Error(`CoinGecko upstream error (HTTP ${lastStatus ?? 'unknown'}).`);
   });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`CoinGecko API HTTP ${res.status}: ${body.slice(0, 180)}`);
-  }
-  return (await res.json()) as T;
 }
 
 function normalizePool(raw: CgPoolItem, includedMap: Map<string, CgIncludedItem>, cohortId: CohortId, nowMs: number): PoolRecord {
@@ -102,11 +314,16 @@ function normalizePool(raw: CgPoolItem, includedMap: Map<string, CgIncludedItem>
   const quoteSymbol = quoteInc?.attributes?.symbol || nameParts[1] || 'SOL';
   const dexName = dexInc?.attributes?.name || dexId;
 
+  const baseAddress =
+    (baseInc?.attributes?.address && BASE58_RE.test(baseInc.attributes.address) ? baseInc.attributes.address : null) ??
+    extractSolanaAddressFromRelId(baseId);
+
   const reserveUsd = toNum(a.reserve_in_usd) ?? 0;
   const volume24hUsd = toNum(a.volume_usd?.h24) ?? 0;
-  const buys24h = Number(a.transactions?.h24?.buys ?? 0) || 0;
-  const sells24h = Number(a.transactions?.h24?.sells ?? 0) || 0;
-  const createdMs = Date.parse(a.pool_created_at);
+  const buys24h = Math.max(0, Math.round(toNum(a.transactions?.h24?.buys) ?? 0));
+  const sells24h = Math.max(0, Math.round(toNum(a.transactions?.h24?.sells) ?? 0));
+  const createdAt = a.pool_created_at ?? new Date(nowMs).toISOString();
+  const createdMs = Date.parse(createdAt);
   const ageHours = Number.isFinite(createdMs) ? Math.max(0, Number(((nowMs - createdMs) / 3_600_000).toFixed(2))) : 0;
 
   const statusInfo = classifyPool(reserveUsd, volume24hUsd, LOCKED_DEFINITION);
@@ -120,10 +337,10 @@ function normalizePool(raw: CgPoolItem, includedMap: Map<string, CgIncludedItem>
     dexName,
     baseSymbol,
     baseName: baseInc?.attributes?.name || baseSymbol,
-    baseAddress: baseInc?.attributes?.address ?? null,
+    baseAddress,
     baseImageUrl: baseInc?.attributes?.image_url ?? null,
     quoteSymbol,
-    createdAt: a.pool_created_at,
+    createdAt,
     ageHours,
     reserveUsd,
     volume24hUsd,
@@ -143,31 +360,36 @@ function normalizePool(raw: CgPoolItem, includedMap: Map<string, CgIncludedItem>
 
 async function fetchCohortPools(spec: CohortSpec, pages: number, nowMs: number): Promise<PoolRecord[]> {
   const pageNums = Array.from({ length: pages }, (_, i) => i + 1);
-  const responses = await Promise.all(
-    pageNums.map((page) =>
-      fetchCgJson<CgResponse>('/onchain/pools/megafilter', {
+  const rawResponses = await Promise.all(
+    pageNums.map(async (page) => {
+      const json = await fetchCgJson('/onchain/pools/megafilter', {
         networks: 'solana',
         pool_created_hour_min: spec.minHours,
         pool_created_hour_max: spec.maxHours,
         sort: 'pool_created_at_desc',
         include: 'base_token,quote_token,dex',
         page,
-      }),
-    ),
+      });
+      const parsed = cgMegafilterResponseSchema.safeParse(json);
+      if (!parsed.success) {
+        throw new Error('Unexpected CoinGecko megafilter response format.');
+      }
+      return parsed.data;
+    }),
   );
 
   const includedMap = new Map<string, CgIncludedItem>();
   const seenAddresses = new Set<string>();
   const normalized: PoolRecord[] = [];
 
-  for (const res of responses) {
-    for (const item of res.included ?? []) {
+  for (const res of rawResponses) {
+    for (const item of res.included) {
       includedMap.set(item.id, item);
     }
   }
-  for (const res of responses) {
-    for (const pool of res.data ?? []) {
-      const addr = pool.attributes?.address || pool.id;
+  for (const res of rawResponses) {
+    for (const pool of res.data) {
+      const addr = pool.attributes.address || pool.id;
       if (seenAddresses.has(addr)) continue;
       seenAddresses.add(addr);
       normalized.push(normalizePool(pool, includedMap, spec.id, nowMs));
@@ -197,6 +419,8 @@ export async function getDashboardSnapshot(options?: { pagesPerCohort?: number; 
       const pools = cohortPoolsList.flat();
       const overall = summarizeOverall(pools);
       const fetchedAt = new Date().toISOString();
+      const insights = generateSnapshotInsights(cohorts);
+      const featured = pickFeaturedComparison(pools);
 
       const partial = {
         fetchedAt,
@@ -211,6 +435,8 @@ export async function getDashboardSnapshot(options?: { pagesPerCohort?: number; 
       const snapshot: DashboardSnapshot = {
         ...partial,
         pools,
+        insights,
+        featured,
         definition: LOCKED_DEFINITION,
         xThread: buildXThread(partial),
         attribution: 'Data powered by CoinGecko Onchain API (Analyst Megafilter)',
@@ -232,49 +458,178 @@ export async function getDashboardSnapshot(options?: { pagesPerCohort?: number; 
   return work;
 }
 
-export interface PoolDrilldownDetail {
-  address: string;
-  fetchedAt: string;
-  ohlcvHourly: { timestamp: number; open: number; high: number; low: number; close: number; volumeUsd: number }[];
-  baseTokenCoingeckoId: string | null;
-  lockedLiquidityPct: number | null;
-  gtUrl: string;
+async function fetchTokenSecurityInfo(mintAddress: string): Promise<TokenSecurityInfo | null> {
+  try {
+    const json = await fetchCgJson(`/onchain/networks/solana/tokens/${mintAddress}/info`);
+    const parsed = cgTokenInfoResponseSchema.safeParse(json);
+    if (!parsed.success || !parsed.data.data?.attributes) return null;
+    const a = parsed.data.data.attributes;
+    const details = a.gt_score_details
+      ? {
+          pool: toNum(a.gt_score_details.pool),
+          transaction: toNum(a.gt_score_details.transaction),
+          creation: toNum(a.gt_score_details.creation),
+          info: toNum(a.gt_score_details.info),
+          holders: toNum(a.gt_score_details.holders),
+        }
+      : null;
+
+    return {
+      mintAddress,
+      gtScore: toNum(a.gt_score),
+      gtScoreDetails: details,
+      mintAuthority: normalizeAuthorityFlag(a.mint_authority),
+      freezeAuthority: normalizeAuthorityFlag(a.freeze_authority),
+      holdersCount: toNum(a.holders?.count),
+      top10Pct: toNum(a.holders?.distribution_percentage?.top_10),
+      developerHoldingPct: toNum(a.developer_holding_percentage),
+      isHoneypot:
+        a.is_honeypot === true || a.is_honeypot === 'yes' || a.is_honeypot === 'true'
+          ? true
+          : a.is_honeypot === false || a.is_honeypot === 'no' || a.is_honeypot === 'false'
+            ? false
+            : null,
+      imageUrl: a.image_url ?? null,
+      twitterHandle: a.twitter_handle ?? null,
+      websites: (a.websites ?? []).filter((w) => /^https?:\/\//i.test(w)).slice(0, 3),
+      lastUpdated: a.holders?.last_updated ?? null,
+    };
+  } catch {
+    return null;
+  }
 }
 
-export async function getPoolDetail(address: string): Promise<PoolDrilldownDetail> {
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(address)) {
+async function fetchTopHolders(mintAddress: string): Promise<{ holders: TopHolderItem[]; updatedAt: string | null }> {
+  try {
+    const json = await fetchCgJson(`/onchain/networks/solana/tokens/${mintAddress}/top_holders`, { holders: 10 });
+    const parsed = cgTopHoldersResponseSchema.safeParse(json);
+    if (!parsed.success || !parsed.data.data?.attributes) {
+      return { holders: [], updatedAt: null };
+    }
+    const attrs = parsed.data.data.attributes;
+    const holders: TopHolderItem[] = attrs.holders
+      .map((h, idx) => ({
+        rank: Math.round(toNum(h.rank) ?? idx + 1),
+        address: h.address,
+        label: h.label ?? null,
+        amount: toNum(h.amount),
+        percentage: Math.max(0, Math.min(100, toNum(h.percentage) ?? 0)),
+        valueUsd: toNum(h.value),
+      }))
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, 10);
+
+    return { holders, updatedAt: attrs.last_updated_at ?? null };
+  } catch {
+    return { holders: [], updatedAt: null };
+  }
+}
+
+export async function getPoolDetail(address: string, mintHint?: string | null): Promise<PoolDrilldownDetail> {
+  if (!BASE58_RE.test(address)) {
     throw new Error('Invalid Solana pool address');
   }
-  const [poolRes, ohlcvRes] = await Promise.all([
-    fetchCgJson<{
-      data?: { attributes?: { locked_liquidity_percentage?: number | null } };
-      included?: Array<{ type?: string; attributes?: { coingecko_coin_id?: string | null } }>;
-    }>(`/onchain/networks/solana/pools/${address}`, { include: 'base_token' }),
-    fetchCgJson<{
-      data?: { attributes?: { ohlcv_list?: [number, number, number, number, number, number][] } };
-    }>(`/onchain/networks/solana/pools/${address}/ohlcv/hour`, { limit: 24 }).catch(() => ({ data: undefined })),
-  ]);
+  const safeMintHint = mintHint && BASE58_RE.test(mintHint) ? mintHint : null;
 
-  const rawCandles = ohlcvRes.data?.attributes?.ohlcv_list ?? [];
-  const ohlcvHourly = [...rawCandles]
-    .reverse()
-    .map(([timestamp, open, high, low, close, volumeUsd]) => ({
-      timestamp,
-      open,
-      high,
-      low,
-      close,
-      volumeUsd,
-    }));
+  const nowMs = Date.now();
+  const cached = detailCache.get(address);
+  if (cached && cached.expiresAt > nowMs) {
+    return { ...cached.data, cacheHit: true };
+  }
 
-  const baseIncluded = (poolRes.included ?? []).find((x) => x.type === 'token');
+  const pending = inflightDetailRequests.get(address);
+  if (pending) return pending;
 
-  return {
-    address,
-    fetchedAt: new Date().toISOString(),
-    ohlcvHourly,
-    baseTokenCoingeckoId: baseIncluded?.attributes?.coingecko_coin_id ?? null,
-    lockedLiquidityPct: poolRes.data?.attributes?.locked_liquidity_percentage ?? null,
-    gtUrl: `https://www.geckoterminal.com/solana/pools/${address}`,
-  };
+  const work = (async (): Promise<PoolDrilldownDetail> => {
+    try {
+      const [poolRaw, ohlcvRaw] = await Promise.all([
+        fetchCgJson(`/onchain/networks/solana/pools/${address}`, { include: 'base_token' }),
+        fetchCgJson(`/onchain/networks/solana/pools/${address}/ohlcv/hour`, { limit: 24 }).catch(() => null),
+      ]);
+
+      const poolParsed = cgSinglePoolResponseSchema.safeParse(poolRaw);
+      if (!poolParsed.success || !poolParsed.data.data) {
+        throw new Error('Unexpected CoinGecko pool response format.');
+      }
+
+      const poolData = poolParsed.data.data;
+      const baseIncluded = poolParsed.data.included.find((x) => x.type === 'token');
+      const relBaseId = poolData.relationships?.base_token?.data?.id;
+      const mintAddress =
+        (baseIncluded?.attributes?.address && BASE58_RE.test(baseIncluded.attributes.address) ? baseIncluded.attributes.address : null) ??
+        extractSolanaAddressFromRelId(relBaseId) ??
+        safeMintHint;
+
+      const [tokenInfo, topHoldersRes] = mintAddress
+        ? await Promise.all([fetchTokenSecurityInfo(mintAddress), fetchTopHolders(mintAddress)])
+        : [null, { holders: [] as TopHolderItem[], updatedAt: null as string | null }];
+
+      const ohlcvParsed = ohlcvRaw ? cgOhlcvResponseSchema.safeParse(ohlcvRaw) : null;
+      const rawCandles = ohlcvParsed?.success ? (ohlcvParsed.data.data?.attributes?.ohlcv_list ?? []) : [];
+      const ohlcvHourly = [...rawCandles]
+        .reverse()
+        .map(([timestamp, open, high, low, close, volumeUsd]) => ({
+          timestamp,
+          open,
+          high,
+          low,
+          close,
+          volumeUsd,
+        }));
+
+      const reserveUsd = toNum(poolData.attributes.reserve_in_usd);
+      const volume24hUsd = toNum(poolData.attributes.volume_usd?.h24);
+      const dexId = poolData.relationships?.dex?.data?.id ?? null;
+
+      const sumTopHolders =
+        topHoldersRes.holders.length > 0
+          ? Number(Math.min(100, topHoldersRes.holders.reduce((acc, item) => acc + item.percentage, 0)).toFixed(2))
+          : null;
+
+      const effectiveTop10Pct = tokenInfo?.top10Pct ?? sumTopHolders;
+      const enrichedTokenInfo: TokenSecurityInfo | null = tokenInfo
+        ? { ...tokenInfo, top10Pct: effectiveTop10Pct }
+        : null;
+
+      const scoreInput = {
+        reserveUsd: reserveUsd ?? 0,
+        volume24hUsd: volume24hUsd ?? 0,
+        dexId,
+        top10Pct: effectiveTop10Pct,
+        mintAuthority: enrichedTokenInfo?.mintAuthority ?? null,
+        freezeAuthority: enrichedTokenInfo?.freezeAuthority ?? null,
+        isHoneypot: enrichedTokenInfo?.isHoneypot ?? null,
+        gtScore: enrichedTokenInfo?.gtScore ?? null,
+      };
+
+      const detail: PoolDrilldownDetail = {
+        address,
+        mintAddress,
+        fetchedAt: new Date().toISOString(),
+        cacheHit: false,
+        ohlcvHourly,
+        baseTokenCoingeckoId: baseIncluded?.attributes?.coingecko_coin_id ?? null,
+        lockedLiquidityPct: toNum(poolData.attributes.locked_liquidity_percentage),
+        reserveUsd,
+        volume24hUsd,
+        dexId,
+        tokenInfo: enrichedTokenInfo,
+        topHolders: topHoldersRes.holders,
+        topHoldersUpdatedAt: topHoldersRes.updatedAt,
+        score: computeSurvivalScore(scoreInput),
+        riskFlags: deriveRiskFlags(scoreInput),
+        gtUrl: `https://www.geckoterminal.com/solana/pools/${address}`,
+        solscanUrl: mintAddress ? `https://solscan.io/token/${mintAddress}` : `https://solscan.io/account/${address}`,
+        disclaimer: SCORE_DISCLAIMER,
+      };
+
+      detailCache.set(address, { data: detail, expiresAt: Date.now() + DETAIL_CACHE_TTL_MS });
+      return detail;
+    } finally {
+      inflightDetailRequests.delete(address);
+    }
+  })();
+
+  inflightDetailRequests.set(address, work);
+  return work;
 }
