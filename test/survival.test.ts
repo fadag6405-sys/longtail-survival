@@ -8,6 +8,7 @@ import {
   computeSurvivalScore,
   deriveRiskFlags,
   generateSnapshotInsights,
+  normalizeTop10Pct,
   percentile,
   pickFeaturedComparison,
   summarizeCohort,
@@ -236,4 +237,38 @@ test('buildXThread injects exact live state metrics, <=280 chars per post, and C
   assert.match(thread[1].text, /50% \(1\/2\) are zombie bonding curves/);
   assert.match(thread[2].text, /pumpswap: 0% -> 100%/);
   assert.match(thread[4].text, /Powered by CoinGecko/i);
+});
+
+test('normalizeTop10Pct caps >100% bonding-curve/LP overlap and prevents >100% text in score and risk flags', () => {
+  const capped = normalizeTop10Pct(202.0338, 200);
+  assert.equal(capped.pct, 100);
+  assert.equal(capped.wasCapped, true);
+  assert.equal(capped.rawPct, 202.03);
+
+  const score = computeSurvivalScore({
+    reserveUsd: 1401,
+    volume24hUsd: 0,
+    dexId: 'pump-fun',
+    top10Pct: 202.0338,
+    mintAuthority: 'no',
+    freezeAuthority: 'no',
+  });
+  const holderComp = score.components.find((c) => c.id === 'holders');
+  assert.ok(holderComp);
+  assert.equal(holderComp.points, 0);
+  assert.doesNotMatch(holderComp.detail, /202/);
+  assert.match(holderComp.detail, /100\.0% cap/);
+
+  const flags = deriveRiskFlags({
+    reserveUsd: 1401,
+    volume24hUsd: 0,
+    dexId: 'pump-fun',
+    top10Pct: 202.0338,
+    mintAuthority: 'no',
+    freezeAuthority: 'no',
+  });
+  const top10Flag = flags.find((f) => f.id === 'top10-extreme');
+  assert.ok(top10Flag);
+  assert.doesNotMatch(top10Flag.label, /202/);
+  assert.match(top10Flag.label, /100% cap · curve\/LP/);
 });

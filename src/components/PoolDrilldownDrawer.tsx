@@ -14,7 +14,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { SCORE_DISCLAIMER } from '@/lib/survival';
+import { SCORE_DISCLAIMER, normalizeTop10Pct } from '@/lib/survival';
 import type { OhlcvCandle, PoolDrilldownDetail, PoolRecord, RiskFlag } from '@/lib/types';
 
 interface Props {
@@ -212,7 +212,8 @@ export function PoolDrilldownDrawer({
   onSelectPool,
   onClose,
 }: Props) {
-  const [retryNonce, setRetryNonce] = useState(0);
+  const [retryState, setRetryState] = useState<{ address: string; nonce: number }>({ address: '', nonce: 0 });
+  const [cacheMap, setCacheMap] = useState<Record<string, PoolDrilldownDetail>>({});
   const [loaded, setLoaded] = useState<{
     key: string;
     detail: PoolDrilldownDetail | null;
@@ -220,10 +221,48 @@ export function PoolDrilldownDrawer({
   } | null>(null);
   const [copiedAddr, setCopiedAddr] = useState(false);
 
-  const requestKey = pool ? `${pool.address}:${retryNonce}` : '';
+  const isRetryingCurrent = Boolean(pool && retryState.address === pool.address && retryState.nonce > 0);
+  const cachedDetail = pool && !isRetryingCurrent ? (cacheMap[pool.address] ?? null) : null;
+  const requestKey = pool ? `${pool.address}:${isRetryingCurrent ? retryState.nonce : 0}` : '';
+
+  // Warm Proof B (7d Zombie) & Proof A (Survivor) sequentially on idle so drawer comparison switches instantly
+  useEffect(() => {
+    const targets = [featuredZombie, featuredSurvivor].filter((item): item is PoolRecord => Boolean(item));
+    if (targets.length === 0) return;
+
+    const controller = new AbortController();
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const warmSequential = async () => {
+      for (const target of targets) {
+        if (controller.signal.aborted) return;
+        const qs = target.baseAddress ? `?mint=${encodeURIComponent(target.baseAddress)}` : '';
+        try {
+          const res = await fetch(`/api/pool/${target.address}${qs}`, { signal: controller.signal });
+          if (!res.ok) continue;
+          const data = (await res.json()) as PoolDrilldownDetail;
+          if (!controller.signal.aborted) {
+            setCacheMap((prev) => (prev[target.address] ? prev : { ...prev, [target.address]: data }));
+          }
+        } catch {
+          // Silent best-effort pre-warm; active drawer fetch handles retries & error display
+        }
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    };
+
+    timerId = setTimeout(() => {
+      void warmSequential();
+    }, 500);
+
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [featuredSurvivor, featuredZombie]);
 
   useEffect(() => {
-    if (!pool) return;
+    if (!pool || cachedDetail) return;
     const controller = new AbortController();
     const qs = pool.baseAddress ? `?mint=${encodeURIComponent(pool.baseAddress)}` : '';
 
@@ -237,7 +276,9 @@ export function PoolDrilldownDrawer({
       })
       .then((data) => {
         if (!controller.signal.aborted) {
+          setCacheMap((prev) => ({ ...prev, [pool.address]: data }));
           setLoaded({ key: requestKey, detail: data, error: null });
+          setRetryState((prev) => (prev.address === pool.address ? { address: '', nonce: 0 } : prev));
         }
       })
       .catch((err) => {
@@ -251,12 +292,12 @@ export function PoolDrilldownDrawer({
       });
 
     return () => controller.abort();
-  }, [pool, requestKey]);
+  }, [pool, cachedDetail, requestKey]);
 
-  const isCurrent = Boolean(pool && loaded?.key === requestKey);
+  const isCurrent = Boolean(pool && (cachedDetail || loaded?.key === requestKey));
   const loading = Boolean(pool) && !isCurrent;
-  const detail = isCurrent ? (loaded?.detail ?? null) : null;
-  const error = isCurrent ? (loaded?.error ?? null) : null;
+  const detail = cachedDetail ?? (isCurrent ? (loaded?.detail ?? null) : null);
+  const error = cachedDetail ? null : isCurrent ? (loaded?.error ?? null) : null;
 
   function copyAddress(text: string) {
     navigator.clipboard?.writeText(text).then(() => {
@@ -265,11 +306,16 @@ export function PoolDrilldownDrawer({
     });
   }
 
-  const sumTopHolders =
+  const rawSumTopHolders =
     detail && detail.topHolders.length > 0
-      ? Number(Math.min(100, detail.topHolders.reduce((acc, h) => acc + h.percentage, 0)).toFixed(2))
+      ? Number(detail.topHolders.reduce((acc, h) => acc + h.percentage, 0).toFixed(2))
       : null;
-  const effectiveTop10 = detail?.tokenInfo?.top10Pct ?? sumTopHolders;
+  const normTop10 = normalizeTop10Pct(detail?.tokenInfo?.top10Pct, rawSumTopHolders);
+  const effectiveTop10 = normTop10.pct;
+  const wasCurveLpCap =
+    normTop10.wasCapped ||
+    Boolean(detail?.riskFlags.some((f) => f.id === 'top10-extreme' && f.label.includes('curve/LP'))) ||
+    (rawSumTopHolders !== null && rawSumTopHolders > 100.5);
   const top10BarColor =
     effectiveTop10 === null
       ? '#475569'
@@ -416,7 +462,12 @@ export function PoolDrilldownDrawer({
                     <span className="text-[#F6465D]">{error}</span>
                     <button
                       type="button"
-                      onClick={() => setRetryNonce((n) => n + 1)}
+                      onClick={() =>
+                        setRetryState((prev) => ({
+                          address: pool.address,
+                          nonce: prev.address === pool.address ? prev.nonce + 1 : 1,
+                        }))
+                      }
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#F6465D]/50 bg-[#151B24] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#F8FAFC] transition hover:border-[#F8FAFC]"
                     >
                       <RefreshCw className="h-3 w-3" />
@@ -592,7 +643,11 @@ export function PoolDrilldownDrawer({
                           TOP-10 HOLDERS · /TOKENS/&#123;MINT&#125;/TOP_HOLDERS
                         </span>
                         <span className="font-mono-num text-xs font-bold" style={{ color: top10BarColor }}>
-                          {effectiveTop10 !== null ? `${effectiveTop10.toFixed(1)}% Top-10` : 'Unavailable'}
+                          {effectiveTop10 !== null
+                            ? wasCurveLpCap
+                              ? `${effectiveTop10.toFixed(1)}% Top-10 · curve/LP cap`
+                              : `${effectiveTop10.toFixed(1)}% Top-10`
+                            : 'Unavailable'}
                         </span>
                       </div>
 
@@ -610,6 +665,11 @@ export function PoolDrilldownDrawer({
                             <span>80% high risk</span>
                             <span>100%</span>
                           </div>
+                          {wasCurveLpCap && (
+                            <p className="mt-1.5 font-mono-num text-[10px] text-[#FFB224]">
+                              Capped at 100% — upstream distribution includes bonding-curve / LP vault supply overlap.
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -637,7 +697,9 @@ export function PoolDrilldownDrawer({
                                 )}
                               </div>
                               <div className="shrink-0 text-right font-mono-num">
-                                <span className="font-semibold text-[#F8FAFC]">{holder.percentage.toFixed(2)}%</span>
+                                <span className="font-semibold text-[#F8FAFC]">
+                                  {Math.min(100, holder.percentage).toFixed(2)}%
+                                </span>
                                 {holder.valueUsd !== null && (
                                   <span className="ml-2 text-[10px] text-[#94A3B8]">{fmtUsd(holder.valueUsd)}</span>
                                 )}

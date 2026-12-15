@@ -189,6 +189,49 @@ export function summarizeOverall(pools: PoolRecord[]) {
   };
 }
 
+export interface NormalizedTop10 {
+  pct: number | null;
+  wasCapped: boolean;
+  rawPct: number | null;
+}
+
+/**
+ * Normalizes upstream CoinGecko top-10 holder percentages.
+ * Bonding-curve / LP vault accounting (e.g. Pump.fun Mayhem 2B supply vs 1B assumption)
+ * can push raw top_10 values past 100% (observed ~202%). Never display >100%; prefer
+ * a valid <=100% holder sum or strictly cap at 100% with an explicit overlap flag.
+ */
+export function normalizeTop10Pct(
+  rawTop10: number | null | undefined,
+  holderSumPct?: number | null,
+): NormalizedTop10 {
+  const validRaw =
+    rawTop10 !== null && rawTop10 !== undefined && Number.isFinite(rawTop10) && rawTop10 >= 0
+      ? rawTop10
+      : null;
+  const validSum =
+    holderSumPct !== null && holderSumPct !== undefined && Number.isFinite(holderSumPct) && holderSumPct >= 0
+      ? holderSumPct
+      : null;
+
+  if (validRaw !== null) {
+    if (validRaw > 100) {
+      const pct = validSum !== null && validSum > 0 && validSum <= 100 ? Number(validSum.toFixed(1)) : 100;
+      return { pct, wasCapped: true, rawPct: Number(validRaw.toFixed(2)) };
+    }
+    return { pct: Number(validRaw.toFixed(2)), wasCapped: false, rawPct: Number(validRaw.toFixed(2)) };
+  }
+
+  if (validSum !== null) {
+    if (validSum > 100) {
+      return { pct: 100, wasCapped: true, rawPct: Number(validSum.toFixed(2)) };
+    }
+    return { pct: Number(validSum.toFixed(2)), wasCapped: false, rawPct: null };
+  }
+
+  return { pct: null, wasCapped: false, rawPct: null };
+}
+
 export interface ScoreInput {
   reserveUsd: number;
   volume24hUsd: number;
@@ -244,8 +287,9 @@ export function computeSurvivalScore(input: ScoreInput): SurvivalScoreBreakdown 
   // 3. Holder Distribution (0–20)
   let holderPts = 10;
   let holderDetail = 'Top-10 holder % unavailable (neutral 10/20)';
-  if (input.top10Pct !== null && input.top10Pct !== undefined && Number.isFinite(input.top10Pct)) {
-    const t10 = Math.max(0, Math.min(100, input.top10Pct));
+  const normTop10 = normalizeTop10Pct(input.top10Pct);
+  if (normTop10.pct !== null) {
+    const t10 = normTop10.pct;
     if (t10 <= 30) {
       holderPts = 20;
       holderDetail = `Well distributed: top 10 hold ${t10.toFixed(1)}%`;
@@ -260,7 +304,9 @@ export function computeSurvivalScore(input: ScoreInput): SurvivalScoreBreakdown 
       holderDetail = `High concentration: top 10 hold ${t10.toFixed(1)}%`;
     } else {
       holderPts = 0;
-      holderDetail = `Extreme concentration: top 10 hold ${t10.toFixed(1)}%`;
+      holderDetail = normTop10.wasCapped
+        ? `Extreme concentration: ${t10.toFixed(1)}% cap (curve/LP overlap)`
+        : `Extreme concentration: top 10 hold ${t10.toFixed(1)}%`;
     }
   }
 
@@ -346,25 +392,30 @@ export function deriveRiskFlags(input: ScoreInput): RiskFlag[] {
     });
   }
 
-  if (input.top10Pct !== null && input.top10Pct !== undefined && Number.isFinite(input.top10Pct)) {
-    if (input.top10Pct >= 80) {
+  const normTop10 = normalizeTop10Pct(input.top10Pct);
+  if (normTop10.pct !== null) {
+    if (normTop10.pct >= 80) {
       flags.push({
         id: 'top10-extreme',
-        label: `Top-10 >= 80% (${input.top10Pct.toFixed(1)}%)`,
+        label: normTop10.wasCapped
+          ? `Top-10 >= 80% (${normTop10.pct.toFixed(0)}% cap · curve/LP)`
+          : `Top-10 >= 80% (${normTop10.pct.toFixed(1)}%)`,
         severity: 'danger',
-        detail: 'Top 10 accounts hold >=80% of supply (often includes bonding curve or LP vaults).',
+        detail: normTop10.wasCapped
+          ? 'Top 10 accounts include bonding-curve or LP vault supply overlap (capped at 100%).'
+          : 'Top 10 accounts hold >=80% of supply (often includes bonding curve or LP vaults).',
       });
-    } else if (input.top10Pct >= 50) {
+    } else if (normTop10.pct >= 50) {
       flags.push({
         id: 'top10-elevated',
-        label: `Top-10 Concentrated (${input.top10Pct.toFixed(1)}%)`,
+        label: `Top-10 Concentrated (${normTop10.pct.toFixed(1)}%)`,
         severity: 'warning',
         detail: 'Top 10 accounts control over half of circulating supply.',
       });
     } else {
       flags.push({
         id: 'top10-dispersed',
-        label: `Dispersed Holders (${input.top10Pct.toFixed(1)}%)`,
+        label: `Dispersed Holders (${normTop10.pct.toFixed(1)}%)`,
         severity: 'positive',
         detail: 'Top 10 accounts hold under 50% of token supply.',
       });

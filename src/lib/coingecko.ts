@@ -7,6 +7,7 @@ import {
   computeSurvivalScore,
   deriveRiskFlags,
   generateSnapshotInsights,
+  normalizeTop10Pct,
   pickFeaturedComparison,
   summarizeCohort,
   summarizeOverall,
@@ -581,21 +582,22 @@ export async function getPoolDetail(address: string, mintHint?: string | null): 
       const volume24hUsd = toNum(poolData.attributes.volume_usd?.h24);
       const dexId = poolData.relationships?.dex?.data?.id ?? null;
 
-      const sumTopHolders =
+      const rawSumTopHolders =
         topHoldersRes.holders.length > 0
-          ? Number(Math.min(100, topHoldersRes.holders.reduce((acc, item) => acc + item.percentage, 0)).toFixed(2))
+          ? Number(topHoldersRes.holders.reduce((acc, item) => acc + item.percentage, 0).toFixed(2))
           : null;
 
-      const effectiveTop10Pct = tokenInfo?.top10Pct ?? sumTopHolders;
+      const rawTop10Input = tokenInfo?.top10Pct ?? rawSumTopHolders;
+      const normTop10 = normalizeTop10Pct(tokenInfo?.top10Pct, rawSumTopHolders);
       const enrichedTokenInfo: TokenSecurityInfo | null = tokenInfo
-        ? { ...tokenInfo, top10Pct: effectiveTop10Pct }
+        ? { ...tokenInfo, top10Pct: normTop10.pct }
         : null;
 
       const scoreInput = {
         reserveUsd: reserveUsd ?? 0,
         volume24hUsd: volume24hUsd ?? 0,
         dexId,
-        top10Pct: effectiveTop10Pct,
+        top10Pct: rawTop10Input,
         mintAuthority: enrichedTokenInfo?.mintAuthority ?? null,
         freezeAuthority: enrichedTokenInfo?.freezeAuthority ?? null,
         isHoneypot: enrichedTokenInfo?.isHoneypot ?? null,

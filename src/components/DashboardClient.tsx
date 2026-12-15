@@ -426,7 +426,7 @@ export function DashboardClient({ initialSnapshot }: Props) {
                           {heroCohort.label} UNIT FIELD (n={heroUnitPools.length})
                         </span>
                         <span className="rounded-full border border-[#FFD21F]/45 bg-[#FFD21F]/12 px-2 py-0.5 font-mono-num text-[10px] font-bold text-[#FFD21F]">
-                          −{heroCliffPp} pp CLIFF
+                          {heroCliffPp > 0 ? `−${heroCliffPp} pp CLIFF` : '0 pp CLIFF'}
                         </span>
                       </div>
 

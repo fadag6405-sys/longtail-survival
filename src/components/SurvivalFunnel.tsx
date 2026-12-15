@@ -99,7 +99,13 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
     },
   ];
 
-  const zombieDropPp = Number((activeSummary.stillLiquidPct - activeSummary.survivedPct).toFixed(1));
+  const rawZombieDrop = Number((activeSummary.stillLiquidPct - activeSummary.survivedPct).toFixed(1));
+  const zombieDropPp = rawZombieDrop <= 0 ? 0 : rawZombieDrop;
+  const zombieDropLabel = zombieDropPp > 0 ? `−${zombieDropPp} pp` : '0 pp';
+  const rawSampledToLiquid = Number((activeSummary.stillLiquidPct - 100).toFixed(1));
+  const sampledToLiquidPp = rawSampledToLiquid === 0 ? 0 : rawSampledToLiquid;
+  const rawSurvivedToActive = Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1));
+  const survivedToActivePp = rawSurvivedToActive === 0 ? 0 : rawSurvivedToActive;
   const tabs: Array<{ id: CohortId | 'all'; label: string }> = [
     { id: '0-1d', label: '0–1d' },
     { id: '7d', label: '7d (Core)' },
@@ -170,8 +176,8 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                 </span>
               </div>
 
-              <div key={activeId} className="space-y-3">
-                {stages.map((stage, idx) => {
+              <div className="space-y-3">
+                {stages.map((stage) => {
                   const barWidth = Math.max(stage.pct, stage.count > 0 ? 1.5 : 0);
                   const showInlineCliff = stage.id === 'liquid' && zombieDropPp > 0;
                   const cliffLeftPct = Math.min(96, Math.max(activeSummary.survivedPct, 0));
@@ -215,11 +221,10 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                                 <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[#223149]/65" />
 
                                 <div
-                                  className="animate-bar-wipe lt-tile-bevel flex h-full items-center rounded-r-[4px]"
+                                  className="lt-tile-bevel flex h-full items-center rounded-r-[4px] transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                                   style={{
                                     width: `${barWidth}%`,
                                     backgroundColor: stage.color,
-                                    animationDelay: `${idx * 60}ms`,
                                   }}
                                 >
                                   {stage.pct >= 28 && (
@@ -319,17 +324,17 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                 <div className="flex items-center justify-between rounded-[10px] border border-[#223149] bg-[#131E2E]/70 px-3 py-2">
                   <span className="text-[11px] text-[#94A3B8]">Sampled → Liquid</span>
                   <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
-                    {Number((activeSummary.stillLiquidPct - 100).toFixed(1))} pp
+                    {sampledToLiquidPp} pp
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-[10px] border border-[#FFD21F]/40 bg-[#FFD21F]/[0.07] px-3 py-2">
                   <span className="text-[11px] font-medium text-[#FFD21F]">Liquid → Survived</span>
-                  <span className="font-mono-num text-xs font-bold text-[#FFD21F]">−{zombieDropPp} pp</span>
+                  <span className="font-mono-num text-xs font-bold text-[#FFD21F]">{zombieDropLabel}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-[10px] border border-[#223149] bg-[#131E2E]/70 px-3 py-2">
                   <span className="text-[11px] text-[#94A3B8]">Survived → Active</span>
                   <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
-                    {Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1))} pp
+                    {survivedToActivePp} pp
                   </span>
                 </div>
               </div>
@@ -344,7 +349,7 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
               </div>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-mono-num text-4xl font-bold tracking-tight text-[#FFB224]">
-                  −{zombieDropPp} pp
+                  {zombieDropLabel}
                 </span>
                 <span className="font-mono-num text-xs text-[#94A3B8]">illusion gap</span>
               </div>
