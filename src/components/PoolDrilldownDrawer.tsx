@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
-  Loader2,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   X,
@@ -19,6 +19,9 @@ import type { OhlcvCandle, PoolDrilldownDetail, PoolRecord, RiskFlag } from '@/l
 
 interface Props {
   pool: PoolRecord | null;
+  featuredSurvivor?: PoolRecord | null;
+  featuredZombie?: PoolRecord | null;
+  onSelectPool?: (pool: PoolRecord) => void;
   onClose: () => void;
 }
 
@@ -54,14 +57,63 @@ function flagStyle(sev: RiskFlag['severity']): string {
   if (sev === 'positive') return 'border-[#00C896]/35 bg-[#00C896]/10 text-[#00C896]';
   if (sev === 'warning') return 'border-[#FFB224]/35 bg-[#FFB224]/10 text-[#FFB224]';
   if (sev === 'danger') return 'border-[#F6465D]/35 bg-[#F6465D]/10 text-[#F6465D]';
-  return 'border-[#313C4B] bg-[#151B24] text-[#C4CDD8]';
+  return 'border-[#313C4B] bg-[#151B24] text-[#CBD5E1]';
 }
 
-function OhlcvSparkline({ candles }: { candles: OhlcvCandle[] }) {
+function OhlcvSparkline({ candles, volume24hUsd }: { candles: OhlcvCandle[]; volume24hUsd: number }) {
   if (candles.length === 0) {
     return (
-      <div className="rounded border border-[#232B36] bg-[#0A0E14] px-3.5 py-4 text-xs text-[#7E8B9E]">
+      <div className="rounded border border-[#232B36] bg-[#0A0E14] px-3.5 py-4 text-xs text-[#94A3B8]">
         No hourly OHLCV candles returned for the last 24h (consistent with an inactive or zero-volume bonding curve).
+      </div>
+    );
+  }
+
+  const w = 440;
+  const h = 92;
+  const padX = 8;
+  const padY = 10;
+
+  // Explicit flat-line rendering when only 1 candle exists (fixes invisible single-point polyline on 7d zombies)
+  if (candles.length === 1) {
+    const only = candles[0];
+    const midY = h / 2;
+    const isZero24h = volume24hUsd <= 0;
+    return (
+      <div className="rounded border border-[#232B36] bg-[#0A0E14] p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#94A3B8]">
+          <span className="text-[#FFB224]">
+            {isZero24h ? '1 historical candle · $0 in last 24h' : '1 hourly candle · Flat / inactive curve'}
+          </span>
+          <span>
+            Close: <span className="text-[#CBD5E1]">{fmtPrice(only.close)}</span>
+          </span>
+          <span>
+            {isZero24h ? (
+              <>
+                Last candle: <span className="text-[#94A3B8]">{fmtUsd(only.volumeUsd)}</span>
+              </>
+            ) : (
+              <>
+                Vol: <span className="text-[#CBD5E1]">{fmtUsd(only.volumeUsd)}</span>
+              </>
+            )}
+          </span>
+        </div>
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-[88px] w-full overflow-visible" role="img" aria-label="Flat 24-hour price sparkline">
+          <line x1={padX} y1={padY} x2={w - padX} y2={padY} stroke="#1B2430" strokeWidth={1} />
+          <line x1={padX} y1={h - padY} x2={w - padX} y2={h - padY} stroke="#1B2430" strokeWidth={1} />
+          <line
+            x1={padX}
+            y1={midY}
+            x2={w - padX}
+            y2={midY}
+            stroke="#FFB224"
+            strokeWidth={2}
+            strokeDasharray="5 5"
+          />
+          <circle cx={w / 2} cy={midY} r={4.5} fill="#FFB224" stroke="#0A0E14" strokeWidth={2} />
+        </svg>
       </div>
     );
   }
@@ -69,51 +121,106 @@ function OhlcvSparkline({ candles }: { candles: OhlcvCandle[] }) {
   const closes = candles.map((c) => c.close);
   const minP = Math.min(...closes);
   const maxP = Math.max(...closes);
-  const span = maxP - minP || Math.max(maxP * 0.05, 1e-12);
+  const isFlatSeries = Math.abs(maxP - minP) <= Math.max(maxP * 1e-9, 1e-18);
+  const span = isFlatSeries ? 1 : maxP - minP;
   const totalCandleVol = candles.reduce((acc, c) => acc + c.volumeUsd, 0);
 
-  const w = 440;
-  const h = 88;
-  const padX = 6;
-  const padY = 8;
-
-  const pts = candles.map((c, idx) => {
-    const x = candles.length === 1 ? w / 2 : padX + (idx / (candles.length - 1)) * (w - padX * 2);
-    const y = padY + (1 - (c.close - minP) / span) * (h - padY * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  const coords = candles.map((c, idx) => {
+    const x = padX + (idx / (candles.length - 1)) * (w - padX * 2);
+    const y = isFlatSeries ? h / 2 : padY + (1 - (c.close - minP) / span) * (h - padY * 2);
+    return { x, y };
   });
 
+  const pts = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`);
   const isUp = closes[closes.length - 1] >= closes[0];
-  const stroke = isUp ? '#00C896' : '#F6465D';
-  const areaPoints = `${pts[0].split(',')[0]},${h - padY} ${pts.join(' ')} ${pts[pts.length - 1].split(',')[0]},${h - padY}`;
+  const stroke = isFlatSeries ? '#FFB224' : isUp ? '#00C896' : '#F6465D';
+  const lastPt = coords[coords.length - 1];
+  const areaPoints = `${coords[0].x.toFixed(1)},${h - padY} ${pts.join(' ')} ${lastPt.x.toFixed(1)},${h - padY}`;
 
   return (
     <div className="rounded border border-[#232B36] bg-[#0A0E14] p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#7E8B9E]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#94A3B8]">
         <span>{candles.length} hourly candles</span>
         <span>
-          Range: <span className="text-[#C4CDD8]">{fmtPrice(minP)}</span> –{' '}
-          <span className="text-[#C4CDD8]">{fmtPrice(maxP)}</span>
+          Range: <span className="text-[#CBD5E1]">{fmtPrice(minP)}</span> –{' '}
+          <span className="text-[#CBD5E1]">{fmtPrice(maxP)}</span>
         </span>
         <span>
-          Vol sum: <span className="text-[#F3F6FA]">{fmtUsd(totalCandleVol)}</span>
+          Vol sum: <span className="text-[#F8FAFC]">{fmtUsd(totalCandleVol)}</span>
         </span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-[88px] w-full overflow-visible" role="img" aria-label="24-hour price sparkline">
+        <line x1={padX} y1={padY} x2={w - padX} y2={padY} stroke="#1B2430" strokeWidth={1} />
+        <line x1={padX} y1={h / 2} x2={w - padX} y2={h / 2} stroke="#1B2430" strokeWidth={1} strokeDasharray="3 4" />
+        <line x1={padX} y1={h - padY} x2={w - padX} y2={h - padY} stroke="#1B2430" strokeWidth={1} />
         <polygon points={areaPoints} fill={stroke} fillOpacity={0.12} />
         <polyline fill="none" stroke={stroke} strokeWidth={2} strokeLinejoin="round" points={pts.join(' ')} />
+        <circle cx={lastPt.x} cy={lastPt.y} r={3.5} fill={stroke} stroke="#0A0E14" strokeWidth={1.5} />
       </svg>
     </div>
   );
 }
 
-export function PoolDrilldownDrawer({ pool, onClose }: Props) {
+function DrawerSkeleton() {
+  return (
+    <div className="space-y-4" aria-label="Loading live on-chain audit">
+      <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="skeleton-bar h-3 w-36 rounded" />
+            <div className="skeleton-bar h-8 w-28 rounded" />
+          </div>
+          <div className="space-y-2 text-right">
+            <div className="skeleton-bar ml-auto h-3 w-24 rounded" />
+            <div className="skeleton-bar ml-auto h-6 w-16 rounded" />
+          </div>
+        </div>
+        <div className="mt-4 space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <div className="flex justify-between">
+                <div className="skeleton-bar h-2.5 w-28 rounded" />
+                <div className="skeleton-bar h-2.5 w-10 rounded" />
+              </div>
+              <div className="skeleton-bar h-1.5 w-full rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+        <div className="skeleton-bar h-3 w-32 rounded" />
+        <div className="mt-3 flex flex-wrap gap-2">
+          <div className="skeleton-bar h-6 w-28 rounded" />
+          <div className="skeleton-bar h-6 w-24 rounded" />
+          <div className="skeleton-bar h-6 w-36 rounded" />
+        </div>
+      </div>
+
+      <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+        <div className="skeleton-bar h-3 w-44 rounded" />
+        <div className="skeleton-bar mt-3 h-24 w-full rounded" />
+      </div>
+    </div>
+  );
+}
+
+export function PoolDrilldownDrawer({
+  pool,
+  featuredSurvivor,
+  featuredZombie,
+  onSelectPool,
+  onClose,
+}: Props) {
+  const [retryNonce, setRetryNonce] = useState(0);
   const [loaded, setLoaded] = useState<{
-    address: string;
+    key: string;
     detail: PoolDrilldownDetail | null;
     error: string | null;
   } | null>(null);
   const [copiedAddr, setCopiedAddr] = useState(false);
+
+  const requestKey = pool ? `${pool.address}:${retryNonce}` : '';
 
   useEffect(() => {
     if (!pool) return;
@@ -130,13 +237,13 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
       })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setLoaded({ address: pool.address, detail: data, error: null });
+          setLoaded({ key: requestKey, detail: data, error: null });
         }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
           setLoaded({
-            address: pool.address,
+            key: requestKey,
             detail: null,
             error: err instanceof Error ? err.message : 'Unable to load pool drill-down',
           });
@@ -144,9 +251,9 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
       });
 
     return () => controller.abort();
-  }, [pool]);
+  }, [pool, requestKey]);
 
-  const isCurrent = Boolean(pool && loaded?.address === pool.address);
+  const isCurrent = Boolean(pool && loaded?.key === requestKey);
   const loading = Boolean(pool) && !isCurrent;
   const detail = isCurrent ? (loaded?.detail ?? null) : null;
   const error = isCurrent ? (loaded?.error ?? null) : null;
@@ -165,63 +272,107 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
   const effectiveTop10 = detail?.tokenInfo?.top10Pct ?? sumTopHolders;
   const top10BarColor =
     effectiveTop10 === null
-      ? '#4B586B'
+      ? '#475569'
       : effectiveTop10 >= 80
         ? '#F6465D'
         : effectiveTop10 >= 50
           ? '#FFB224'
           : '#00C896';
 
+  const canSwitchProof = Boolean(onSelectPool && (featuredSurvivor || featuredZombie));
+
   return (
     <Dialog.Root open={Boolean(pool)} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#0A0E14]/80 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed top-0 right-0 z-50 flex h-full w-full max-w-[560px] flex-col border-l border-[#232B36] bg-[#11161D] text-[#F3F6FA] shadow-2xl focus:outline-none">
+        <Dialog.Overlay className="animate-overlay-in fixed inset-0 z-40 bg-[#0A0E14]/80 backdrop-blur-[2px]" />
+        <Dialog.Content className="animate-drawer-in fixed top-0 right-0 z-50 flex h-full w-full max-w-[560px] flex-col border-l border-[#232B36] bg-[#11161D] text-[#F8FAFC] shadow-2xl focus:outline-none">
           {pool && (
             <>
               {/* Sticky Sheet Header */}
-              <div className="flex items-start justify-between gap-3 border-b border-[#232B36] bg-[#151B24] px-5 py-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
-                    <span className="rounded bg-[#1B2330] px-1.5 py-0.5 text-[#FACC15]">{pool.cohortId}</span>
-                    <span>{pool.dexName}</span>
-                    <span>·</span>
-                    <span>{pool.ageHours}h old</span>
+              <div className="border-b border-[#232B36] bg-[#151B24] px-4 py-3.5 sm:px-5 sm:py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                      <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">
+                        {pool.cohortId}
+                      </span>
+                      <span>{pool.dexName}</span>
+                      <span>·</span>
+                      <span>{pool.ageHours}h old</span>
+                    </div>
+                    <Dialog.Title className="font-display mt-1 truncate text-lg font-bold tracking-tight text-[#F8FAFC]">
+                      {pool.baseSymbol} / {pool.quoteSymbol}{' '}
+                      <span className="font-sans text-sm font-normal text-[#94A3B8]">({pool.baseName})</span>
+                    </Dialog.Title>
+                    <Dialog.Description className="mt-1 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-[#94A3B8]">
+                      <span>Pool: {shortAddr(pool.address)}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyAddress(pool.address)}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
+                          copiedAddr
+                            ? 'border-[#00C896]/60 bg-[#00C896]/15 text-[#00C896]'
+                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#00C896]'
+                        }`}
+                      >
+                        {copiedAddr ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        {copiedAddr ? 'Copied' : 'Copy'}
+                      </button>
+                    </Dialog.Description>
                   </div>
-                  <Dialog.Title className="mt-1 truncate text-lg font-bold tracking-tight text-[#F3F6FA]">
-                    {pool.baseSymbol} / {pool.quoteSymbol}{' '}
-                    <span className="text-sm font-normal text-[#7E8B9E]">({pool.baseName})</span>
-                  </Dialog.Title>
-                  <Dialog.Description className="mt-1 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-[#7E8B9E]">
-                    <span>Pool: {shortAddr(pool.address)}</span>
+
+                  <Dialog.Close asChild>
                     <button
                       type="button"
-                      onClick={() => copyAddress(pool.address)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#232B36] bg-[#11161D] px-1.5 py-0.5 text-[10px] text-[#C4CDD8] hover:border-[#00C896]"
+                      aria-label="Close drill-down"
+                      className="cursor-pointer rounded border border-[#232B36] bg-[#11161D] p-1.5 text-[#94A3B8] transition hover:border-[#313C4B] hover:text-[#F8FAFC]"
                     >
-                      {copiedAddr ? <Check className="h-3 w-3 text-[#00C896]" /> : <Copy className="h-3 w-3" />}
-                      {copiedAddr ? 'Copied' : 'Copy'}
+                      <X className="h-4 w-4" />
                     </button>
-                  </Dialog.Description>
+                  </Dialog.Close>
                 </div>
 
-                <Dialog.Close asChild>
-                  <button
-                    type="button"
-                    aria-label="Close drill-down"
-                    className="cursor-pointer rounded border border-[#232B36] bg-[#11161D] p-1.5 text-[#7E8B9E] transition hover:border-[#313C4B] hover:text-[#F3F6FA]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </Dialog.Close>
+                {/* 1-Click Proof Comparison Switcher inside Drawer (Arkham investigation feel) */}
+                {canSwitchProof && (
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#232B36] pt-2.5">
+                    {featuredSurvivor && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectPool?.(featuredSurvivor)}
+                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
+                          pool.address === featuredSurvivor.address
+                            ? 'border-[#00C896] bg-[#00C896]/15 text-[#00C896]'
+                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#00C896]/60 hover:text-[#00C896]'
+                        }`}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">Proof A · {featuredSurvivor.baseSymbol}</span>
+                      </button>
+                    )}
+                    {featuredZombie && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectPool?.(featuredZombie)}
+                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
+                          pool.address === featuredZombie.address
+                            ? 'border-[#FFB224] bg-[#FFB224]/15 text-[#FFB224]'
+                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#FFB224]/60 hover:text-[#FFB224]'
+                        }`}
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">Proof B · {featuredZombie.baseSymbol}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Scrollable Sheet Body */}
-              <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+              <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
                 {/* Locked Survival Rule Check */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-md border border-[#232B36] bg-[#151B24] p-3.5">
-                    <div className="flex items-center justify-between text-[11px] text-[#7E8B9E]">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                       <span>Pool Reserve</span>
                       {pool.stillLiquid ? (
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#00C896]" />
@@ -229,14 +380,14 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         <XCircle className="h-3.5 w-3.5 text-[#F6465D]" />
                       )}
                     </div>
-                    <div className="mt-1 font-mono-num text-xl font-bold text-[#F3F6FA]">{fmtUsd(pool.reserveUsd)}</div>
-                    <div className="mt-0.5 font-mono-num text-[10px] text-[#7E8B9E]">
+                    <div className="mt-1 font-mono-num text-xl font-bold text-[#F8FAFC]">{fmtUsd(pool.reserveUsd)}</div>
+                    <div className="mt-0.5 font-mono-num text-[10px] text-[#94A3B8]">
                       {pool.stillLiquid ? 'Passes >= $1,000 floor' : 'Below $1,000 floor'}
                     </div>
                   </div>
 
                   <div className="rounded-md border border-[#232B36] bg-[#151B24] p-3.5">
-                    <div className="flex items-center justify-between text-[11px] text-[#7E8B9E]">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                       <span>24h Volume</span>
                       {pool.stillTraded ? (
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#00C896]" />
@@ -251,23 +402,26 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                     >
                       {fmtUsd(pool.volume24hUsd)}
                     </div>
-                    <div className="mt-0.5 font-mono-num text-[10px] text-[#7E8B9E]">
+                    <div className="mt-0.5 font-mono-num text-[10px] text-[#94A3B8]">
                       {pool.buys24h} buys · {pool.sells24h} sells ({pool.tx24h} tx)
                     </div>
                   </div>
                 </div>
 
-                {/* Live Server Enrichment Loading / Error / Data */}
-                {loading && (
-                  <div className="flex items-center gap-2.5 rounded-md border border-[#232B36] bg-[#151B24] p-4 text-xs text-[#C4CDD8]">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#00C896]" />
-                    Fetching CoinGecko Token Info, Top-10 Holders, and 24h OHLCV...
-                  </div>
-                )}
+                {/* Live Server Enrichment Loading Skeleton / Sanitized Error + Retry / Data */}
+                {loading && <DrawerSkeleton />}
 
                 {error && (
-                  <div className="rounded-md border border-[#F6465D]/40 bg-[#F6465D]/10 p-3.5 text-xs text-[#F6465D]">
-                    {error}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#F6465D]/40 bg-[#F6465D]/10 p-3.5 text-xs text-[#F8FAFC]">
+                    <span className="text-[#F6465D]">{error}</span>
+                    <button
+                      type="button"
+                      onClick={() => setRetryNonce((n) => n + 1)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#F6465D]/50 bg-[#151B24] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#F8FAFC] transition hover:border-[#F8FAFC]"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Retry
+                    </button>
                   </div>
                 )}
 
@@ -277,13 +431,13 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                     <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div>
-                          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                          <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                             LONGTAIL SURVIVAL SCORE (0–100)
                           </div>
                           <div className="mt-1 flex items-baseline gap-2.5">
-                            <span className="font-mono-num text-3xl font-bold text-[#F3F6FA]">
+                            <span className="font-mono-num text-3xl font-bold text-[#F8FAFC]">
                               {detail.score.total}
-                              <span className="text-sm font-normal text-[#7E8B9E]">/100</span>
+                              <span className="text-sm font-normal text-[#94A3B8]">/100</span>
                             </span>
                             <span className={`rounded border px-2 py-0.5 font-mono-num text-[11px] font-semibold ${tierColor(detail.score.tier)}`}>
                               {detail.score.tier}
@@ -292,12 +446,12 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         </div>
                         {detail.tokenInfo?.gtScore !== null && detail.tokenInfo?.gtScore !== undefined && (
                           <div className="text-right">
-                            <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                            <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                               CoinGecko GT Score
                             </div>
-                            <div className="mt-1 font-mono-num text-xl font-bold text-[#C4CDD8]">
+                            <div className="mt-1 font-mono-num text-xl font-bold text-[#CBD5E1]">
                               {detail.tokenInfo.gtScore.toFixed(1)}
-                              <span className="text-xs font-normal text-[#7E8B9E]">/100</span>
+                              <span className="text-xs font-normal text-[#94A3B8]">/100</span>
                             </div>
                           </div>
                         )}
@@ -309,14 +463,14 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                           return (
                             <div key={comp.id}>
                               <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-medium text-[#C4CDD8]">{comp.label}</span>
-                                <span className="font-mono-num text-[#F3F6FA]">
+                                <span className="font-medium text-[#CBD5E1]">{comp.label}</span>
+                                <span className="font-mono-num text-[#F8FAFC]">
                                   {comp.points}/{comp.maxPoints}
                                 </span>
                               </div>
                               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#0A0E14]">
                                 <div
-                                  className="h-full rounded-full"
+                                  className="h-full rounded-full transition-all duration-300"
                                   style={{
                                     width: `${ratio}%`,
                                     backgroundColor:
@@ -324,7 +478,7 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                                   }}
                                 />
                               </div>
-                              <div className="mt-0.5 text-[10px] text-[#7E8B9E]">{comp.detail}</div>
+                              <div className="mt-0.5 text-[10px] text-[#94A3B8]">{comp.detail}</div>
                             </div>
                           );
                         })}
@@ -337,7 +491,7 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
 
                     {/* Plain-English Risk Flags */}
                     <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
-                      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                      <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                         PLAIN-ENGLISH RISK FLAGS
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -358,10 +512,10 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                           </span>
                         ))}
                       </div>
-                      <ul className="mt-3 space-y-1 text-[11px] text-[#C4CDD8]">
+                      <ul className="mt-3 space-y-1 text-[11px] text-[#CBD5E1]">
                         {detail.riskFlags.slice(0, 4).map((flag) => (
                           <li key={`${flag.id}-desc`} className="leading-relaxed">
-                            <span className="text-[#7E8B9E]">•</span> {flag.detail}
+                            <span className="text-[#94A3B8]">•</span> {flag.detail}
                           </li>
                         ))}
                       </ul>
@@ -369,12 +523,12 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
 
                     {/* Mint / Freeze Authorities & Token Metadata */}
                     <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           TOKEN SECURITY · /TOKENS/&#123;MINT&#125;/INFO
                         </span>
                         {detail.tokenInfo?.holdersCount !== null && detail.tokenInfo?.holdersCount !== undefined && (
-                          <span className="font-mono-num text-[11px] text-[#C4CDD8]">
+                          <span className="font-mono-num text-[11px] text-[#CBD5E1]">
                             {Math.round(detail.tokenInfo.holdersCount).toLocaleString('en-US')} holders
                           </span>
                         )}
@@ -382,14 +536,14 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
 
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
-                          <div className="text-[10px] text-[#7E8B9E]">Mint Authority</div>
+                          <div className="text-[10px] text-[#94A3B8]">Mint Authority</div>
                           <div
                             className={`mt-1 font-mono-num text-xs font-bold ${
                               detail.tokenInfo?.mintAuthority === 'no'
                                 ? 'text-[#00C896]'
                                 : detail.tokenInfo?.mintAuthority === 'yes'
                                   ? 'text-[#F6465D]'
-                                  : 'text-[#7E8B9E]'
+                                  : 'text-[#94A3B8]'
                             }`}
                           >
                             {detail.tokenInfo?.mintAuthority === 'no'
@@ -401,14 +555,14 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         </div>
 
                         <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
-                          <div className="text-[10px] text-[#7E8B9E]">Freeze Authority</div>
+                          <div className="text-[10px] text-[#94A3B8]">Freeze Authority</div>
                           <div
                             className={`mt-1 font-mono-num text-xs font-bold ${
                               detail.tokenInfo?.freezeAuthority === 'no'
                                 ? 'text-[#00C896]'
                                 : detail.tokenInfo?.freezeAuthority === 'yes'
                                   ? 'text-[#F6465D]'
-                                  : 'text-[#7E8B9E]'
+                                  : 'text-[#94A3B8]'
                             }`}
                           >
                             {detail.tokenInfo?.freezeAuthority === 'no'
@@ -420,8 +574,8 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         </div>
 
                         <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
-                          <div className="text-[10px] text-[#7E8B9E]">Dev Holding</div>
-                          <div className="mt-1 font-mono-num text-xs font-bold text-[#F3F6FA]">
+                          <div className="text-[10px] text-[#94A3B8]">Dev Holding</div>
+                          <div className="mt-1 font-mono-num text-xs font-bold text-[#F8FAFC]">
                             {detail.tokenInfo?.developerHoldingPct !== null &&
                             detail.tokenInfo?.developerHoldingPct !== undefined
                               ? `${detail.tokenInfo.developerHoldingPct.toFixed(2)}%`
@@ -434,7 +588,7 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                     {/* Top-10 Holder Concentration Bar + Top Holders List */}
                     <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           TOP-10 HOLDERS · /TOKENS/&#123;MINT&#125;/TOP_HOLDERS
                         </span>
                         <span className="font-mono-num text-xs font-bold" style={{ color: top10BarColor }}>
@@ -446,11 +600,11 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         <div className="mt-2.5">
                           <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#0A0E14]">
                             <div
-                              className="h-full rounded-full transition-all"
+                              className="h-full rounded-full transition-all duration-300"
                               style={{ width: `${Math.min(100, effectiveTop10)}%`, backgroundColor: top10BarColor }}
                             />
                           </div>
-                          <div className="mt-1 flex justify-between font-mono-num text-[10px] text-[#7E8B9E]">
+                          <div className="mt-1 flex justify-between font-mono-num text-[10px] text-[#94A3B8]">
                             <span>0%</span>
                             <span>50% threshold</span>
                             <span>80% high risk</span>
@@ -467,32 +621,32 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                               className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                             >
                               <div className="flex min-w-0 items-center gap-2">
-                                <span className="font-mono-num text-[10px] text-[#7E8B9E]">#{holder.rank}</span>
+                                <span className="font-mono-num text-[10px] text-[#94A3B8]">#{holder.rank}</span>
                                 <a
                                   href={`https://solscan.io/account/${holder.address}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="truncate font-mono-num text-[11px] text-[#C4CDD8] hover:text-[#00C896]"
+                                  className="truncate font-mono-num text-[11px] text-[#CBD5E1] hover:text-[#00C896]"
                                 >
                                   {shortAddr(holder.address)}
                                 </a>
                                 {holder.label && (
-                                  <span className="truncate rounded bg-[#1B2330] px-1.5 py-0.5 text-[10px] text-[#7E8B9E]">
+                                  <span className="truncate rounded bg-[#1B2430] px-1.5 py-0.5 text-[10px] text-[#94A3B8]">
                                     {holder.label}
                                   </span>
                                 )}
                               </div>
                               <div className="shrink-0 text-right font-mono-num">
-                                <span className="font-semibold text-[#F3F6FA]">{holder.percentage.toFixed(2)}%</span>
+                                <span className="font-semibold text-[#F8FAFC]">{holder.percentage.toFixed(2)}%</span>
                                 {holder.valueUsd !== null && (
-                                  <span className="ml-2 text-[10px] text-[#7E8B9E]">{fmtUsd(holder.valueUsd)}</span>
+                                  <span className="ml-2 text-[10px] text-[#94A3B8]">{fmtUsd(holder.valueUsd)}</span>
                                 )}
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-2.5 text-xs text-[#7E8B9E]">
+                        <p className="mt-2.5 text-xs text-[#94A3B8]">
                           Top-holder breakdown not yet indexed by CoinGecko for this mint.
                         </p>
                       )}
@@ -501,14 +655,14 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                     {/* Hourly OHLCV Sparkline */}
                     <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
                       <div className="mb-2.5 flex items-center justify-between">
-                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#7E8B9E]">
+                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           24H PRICE &amp; FLOW · /OHLCV/HOUR
                         </span>
-                        <span className="font-mono-num text-[11px] text-[#C4CDD8]">
+                        <span className="font-mono-num text-[11px] text-[#CBD5E1]">
                           Spot: {fmtPrice(pool.priceUsd)}
                         </span>
                       </div>
-                      <OhlcvSparkline candles={detail.ohlcvHourly} />
+                      <OhlcvSparkline candles={detail.ohlcvHourly} volume24hUsd={pool.volume24hUsd} />
                     </div>
 
                     {/* External Verification Links */}
@@ -517,7 +671,7 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         href={detail.gtUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F3F6FA] transition hover:border-[#00C896] hover:text-[#00C896]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F8FAFC] transition hover:border-[#00C896] hover:text-[#00C896]"
                       >
                         GeckoTerminal Pool <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -525,7 +679,7 @@ export function PoolDrilldownDrawer({ pool, onClose }: Props) {
                         href={detail.solscanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F3F6FA] transition hover:border-[#00C896] hover:text-[#00C896]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F8FAFC] transition hover:border-[#00C896] hover:text-[#00C896]"
                       >
                         Solscan Token <ExternalLink className="h-3.5 w-3.5" />
                       </a>

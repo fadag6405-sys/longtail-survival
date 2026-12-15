@@ -27,14 +27,17 @@ These rules apply without exception to every agent session (`Carbon`, `Neon`, `H
   `Score by LongTail Survival, not a CoinGecko field. Not financial advice.`
 - Never fabricate fallback numbers; cached fallback states must display their authentic `fetchedAt` timestamp.
 
-## 4. Anti-Slop Visual & UX Bar
+## 4. Anti-Slop Visual & UX Bar (Champion Hybrid: DeFiLlama + Dune Launch Radar + RugClock/Pudding + Arkham)
 - **Palette (Dark Charcoal Editorial — Zero Pink/Violet/Gradient Blobs):**
-  - Background: `#0A0E14`–`#11161D` · Panel: `#151B24` · Border: `1px #232B36`
+  - Background: `#0A0E14`–`#11161D` · Panel: `#151B24` · Surface Raised: `#1B2430` · Border: `1px #232B36`
+  - Ink: `#F8FAFC` / `#F3F6FA` · Muted: `#94A3B8`
   - Survived: Emerald `#00C896` · Zombie: Amber `#FFB224` · Fragile/Dead: Muted Red `#F6465D` · Annotation-only: Yellow `#FACC15`
-- **Typography:** Extra-bold display headlines (`40–56px` hero title, `56–72px` hero metric) and tabular monospace numerals (`font-variant-numeric: tabular-nums`) on every metric, table cell, and counter.
+- **Typography:** Offline-bundled `Inter Tight` ExtraBold display headlines (`44–56px` hero title), `Inter` UI body, and `JetBrains Mono` tabular monospace numerals (`56–64px` hero metric, `font-variant-numeric: tabular-nums`) on every metric, table cell, and counter.
+- **Motion:** Purposeful, `prefers-reduced-motion`-safe micro-interactions only (`180–360ms` ease-out): single-run hero count-up, funnel bar wipe, subtle dot stagger, smooth drawer slide-in, emerald copy confirmation, layout-matched dark skeletons. Zero bounce/glitch/confetti/glow.
 - **Above-the-Fold (`1280×720`) & Mobile (`390×844`):**
-  - Hero thesis (`"Most Solana launches look liquid. Few still trade."`), Day-7 Survived %, Day-7 Zombie %, sample `n`, snapshot UTC time, CoinGecko attribution, and funnel lead must read cleanly in 5 seconds without card collisions or clipped labels.
-  - Zero horizontal overflow at `390px` mobile (tables adapt cleanly via mobile card stacks; drill-down sheet fits mobile viewport).
+  - Single-row sticky navbar at `1280px` even on `CACHED`/`STALE CACHE`.
+  - Hero thesis (`"Most Solana launches look liquid. Few still trade."`), Day-7 Survived %, Day-7 Zombie %, sample `n`, snapshot UTC time, non-census caveat, CoinGecko attribution, dual proof CTAs, and 3 insights must read cleanly in 5 seconds without card collisions or clipped labels.
+  - Zero horizontal overflow at `390px` mobile (tables adapt cleanly via full-metric mobile card stacks; drill-down sheet fits mobile viewport with 1-click Proof A/B switcher).
 
 ## 5. File Allowlist & Token-Saving Rules
 - Only read and edit allowlisted project files unless blocked: `package.json`, `AGENTS.md`, `.agents/rules/longtail.md`, `src/lib/{types,survival,coingecko,x-thread}.ts`, `src/app/api/{cohorts,pool/[address]}/route.ts`, `src/app/{globals.css,layout.tsx,page.tsx}`, `src/components/{DashboardClient,SurvivalFunnel,CohortDotMatrix,CohortTable,PoolExplorer,PoolDrilldownDrawer,XThreadPanel,MethodologySection}.tsx`, `test/survival.test.ts`, `README.md`, `docs/demo-video-script.md`, `docs/screenshots/*.png`.

@@ -104,15 +104,19 @@ Always run sequentially in the foreground (never parallel, never background daem
 6. **Browser Visual QA:** Capture Playwright screenshots at `1280x720`, `1440x900`, and `390x844` into `docs/screenshots/`, verifying `0` console errors, `0` failed requests, and `0` horizontal overflow (`scrollWidth <= innerWidth`).
 7. **Key-Leak Scan:** Grep `src/`, `test/`, `docs/`, `README.md`, `.env.example`, `AGENTS.md`, `.agents/`, `.next/`, and git staged diff for `CG-` and `NEXT_PUBLIC_COINGECKO` (`0` matches).
 
-### Execution Stages
-1. **Stage 1 (Neon High):** Implement data/API upgrades (`token/info` + `top_holders` + throttling + Zod + sanitized errors + `180s` drill-down cache + score/flags + generated insights) and anti-slop dark charcoal UI/dataviz polish across `01`–`05`.
-2. **Stage 2 (Foreground Sequential Verification):** Run Commands 1–7 above sequentially.
-3. **Stage 3 (Docs & Push):** Finalize `README.md` (`## How CoinGecko API is used` and `## How Solana is used`, live findings table, screenshots, live URL placeholder `[LIVE_VERCEL_URL]`) + `2:30–2:50` `docs/demo-video-script.md`, commit & push clean `master` (never `.env`).
-4. **Stage 4 (Manual Vercel Deploy by User — Agent NEVER Deploys):**
-   - Import `fadag6405-sys/longtail-survival` at `https://vercel.com/new`
-   - Set server-side env var `COINGECKO_API_KEY` (never `NEXT_PUBLIC_*`)
-   - Share live URL for README insertion, live API smoke check, and live-URL demo capture.
-5. **Stage 5 (Carbon High Final QA -> Hydrogen Medium Micro-Fixes):** Cross-check every metric across UI, X Thread, and README; verify rubric completeness; deliver final numeric report + `<=350`-char submission blurb.
+### Execution Stages (Champion Polish & Branding Package)
+1. **Stage 1 (Done — `b141761`):** Data/API upgrades (`token/info` + `top_holders` + throttling + Zod + sanitized errors + `180s` drill-down cache + score/flags + generated insights) and initial dark charcoal UI/dataviz. Live on `https://longtail-survival.vercel.app/`.
+2. **Stage 2 (Champion UI/UX Polish — Neon High):**
+   - Bundle offline-safe `@fontsource-variable/inter-tight`, `@fontsource-variable/inter`, `@fontsource/jetbrains-mono`; align `#94A3B8` muted ink; add `prefers-reduced-motion`-safe motion primitives (`bar-wipe`, `dot-fade`, `drawer-slide`).
+   - Hero 5-second test (`1280×720`): single-row sticky navbar even on `CACHED`/`STALE CACHE`, `56–62px` tabular Day-7 metrics with single-run count-up, dual proof CTAs (`Zombie` + `Survivor`), upfront non-census caveat chip, refresh skeleton pulse, error Retry button.
+   - Precision editorial SVG/div Survival Funnel (`01`): all 4 locked stages (`Sampled` → `Liquid >=$1k` → `Traded >$0` → `Survived`) + `Active >=$100` sensitivity bar, direct `% (count/n)` labels (fixes tied-`pct` bug), yellow `LIQUID -> TRADED CLIFF` bracket annotation, hover tooltip, `280ms` bar wipe.
+   - 100-Dot Unit Field (`02`): square legend matching `10×10` grid, `% + count` strip, hover scale, subtle stagger entrance, Figure 02 cross-sectional caveat caption.
+   - Cohort Survival Matrix (`03`): Figure 03 header, `7d CORE CLIFF` row highlight, proportional Survived/Zombie micro-bars, `390px` mobile card stack showing Liquid/Traded/Survived/Zombie/Active with zero overflow.
+   - Explorer & Drill-Down Drawer (`04`): sticky header 1-click `Proof A (Survivor) ↔ Proof B (7d Zombie)` switcher, layout-matched dark loading skeleton, error Retry button, smooth `220ms` slide-in animation, 1-candle OHLCV flat-line fix + price gridlines, Explorer `Reset Filters` empty state, exact disclaimer (`Score by LongTail Survival, not a CoinGecko field. Not financial advice.`).
+   - X Thread (`05A`) & Methodology (`05B`): emerald `Copied` state, `Copy Snapshot JSON` verification button, compact 5-endpoint audit table.
+3. **Stage 3 (QA Freeze — Sequential Foreground):** Run `npm.cmd test`, `typecheck`, `lint`, `build`, local API smoke, acceptance screenshots (`1280×720`, `1440×900`, `390×844`), console/overflow check, key-leak grep (`0` hits).
+4. **Stage 4 (GitHub Push & Live Deploy Verification):** Push clean `master` (never `.env`/API key); verify Vercel production equals final commit and `Ready` (or pause for manual user redeploy); verify live polished hero + `/api/health` (`hasApiKey: true`).
+5. **Stage 5 (Final Branding Package — Post-Live Verification Only):** Capture canonical live screenshots, generate dark-charcoal cover preview image, record & assemble `<= 3 min` narrated demo video from live URL, update `README.md` (`n=400`, live URL, demo link, required CoinGecko/Solana headings), write X build-in-public draft + synced 5-post thread, run Carbon final QA + `<= 350`-char submission checklist. Never submit to Superteam.
 
 ### Required Final Report Format
 Every stage completion / final report to the user must be concise (diff summary, no full file dumps) and include:

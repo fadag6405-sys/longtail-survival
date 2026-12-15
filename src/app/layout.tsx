@@ -1,3 +1,9 @@
+import '@fontsource-variable/inter-tight';
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/jetbrains-mono/700.css';
 import type { Metadata } from 'next';
 import './globals.css';
 
@@ -10,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#0A0E14] text-[#F3F6FA] selection:bg-[#00C896]/25 selection:text-[#F3F6FA]">
+      <body className="min-h-screen bg-[#0A0E14] text-[#F8FAFC] selection:bg-[#00C896]/25 selection:text-[#F8FAFC]">
         {children}
       </body>
     </html>

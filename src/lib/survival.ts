@@ -470,7 +470,11 @@ export function generateSnapshotInsights(cohorts: CohortSummary[]): GeneratedIns
 function isDisplaySafeSymbol(symbol: string, name: string): boolean {
   const s = `${symbol} ${name}`.toLowerCase();
   // Keep auto-featured showcase buttons clean without altering dataset statistics
-  if (/(nigg|gga\b|fuck|shit|porn|rape|nazi|hitler|cock|pussy|retard|fag|kike|slur)/i.test(s)) {
+  if (
+    /(nigg|gga\b|fuck|shit|porn|rape|nazi|hitler|cock|pussy|retard|fag|kike|slur|titt|boob|dick|penis|vagina|\bcum\b|slut|whore|milf|nude|hentai|\banal\b|cunt|bitch|asshole|\bsex\b)/i.test(
+      s,
+    )
+  ) {
     return false;
   }
   return /^[a-z0-9$_\-. ]+$/i.test(symbol.trim());

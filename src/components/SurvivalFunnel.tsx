@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import type { CohortId, DashboardSnapshot } from '@/lib/types';
 
 interface Props {
@@ -10,18 +10,20 @@ interface Props {
   onSelectCohort: (cohort: CohortId | 'all') => void;
 }
 
-interface FunnelDatum {
-  stage: string;
-  shortLabel: string;
+interface FunnelStage {
+  id: 'sampled' | 'liquid' | 'traded' | 'survived' | 'active';
+  label: string;
+  sublabel: string;
   count: number;
   pct: number;
-  fill: string;
+  color: string;
   dropFromPrevPp: number | null;
-  note: string;
+  isSensitivity?: boolean;
+  definition: string;
 }
 
 export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Props) {
-  // Default focus in the funnel is '7d' when global cohort filter is 'all' so the Virtual Reserve Illusion pops immediately
+  // Default focus is '7d' when global filter is 'all' so the Virtual Reserve Illusion pops immediately
   const [funnelFocus, setFunnelFocus] = useState<CohortId | 'all'>('7d');
   const activeId: CohortId | 'all' = selectedCohort === 'all' ? funnelFocus : selectedCohort;
 
@@ -32,6 +34,8 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
           n: snapshot.overall.n,
           stillLiquidCount: snapshot.overall.stillLiquidCount,
           stillLiquidPct: snapshot.overall.stillLiquidPct,
+          stillTradedCount: snapshot.overall.stillTradedCount,
+          stillTradedPct: snapshot.overall.stillTradedPct,
           survivedCount: snapshot.overall.survivedCount,
           survivedPct: snapshot.overall.survivedPct,
           zombieLiquidCount: snapshot.overall.zombieLiquidCount,
@@ -41,42 +45,57 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
         }
       : snapshot.cohorts.find((c) => c.id === activeId) ?? snapshot.cohorts[1] ?? snapshot.cohorts[0];
 
-  const data: FunnelDatum[] = [
+  const stages: FunnelStage[] = [
     {
-      stage: 'Sampled Pools',
-      shortLabel: 'Sampled',
+      id: 'sampled',
+      label: 'Sampled Pools',
+      sublabel: 'Megafilter slice',
       count: activeSummary.n,
       pct: 100,
-      fill: '#4B586B',
+      color: '#475569',
       dropFromPrevPp: null,
-      note: 'All Solana pools returned by CoinGecko Megafilter for this age window.',
+      definition: 'All Solana pools returned by CoinGecko Megafilter for this age window.',
     },
     {
-      stage: 'Still Liquid (>=$1k)',
-      shortLabel: 'Liquid >=$1k',
+      id: 'liquid',
+      label: 'Still Liquid',
+      sublabel: 'reserve >= $1,000',
       count: activeSummary.stillLiquidCount,
       pct: activeSummary.stillLiquidPct,
-      fill: '#FFB224',
+      color: '#FFB224',
       dropFromPrevPp: Number((activeSummary.stillLiquidPct - 100).toFixed(1)),
-      note: 'Includes idle Pump.fun virtual bonding curves (~$1.2k–$1.5k) even at $0 volume.',
+      definition: 'Pools clearing $1,000 reserve. Includes idle Pump.fun virtual bonding curves at $0 volume.',
     },
     {
-      stage: 'Survived (Liq + Vol>$0)',
-      shortLabel: 'Survived',
+      id: 'traded',
+      label: 'Still Traded',
+      sublabel: '24h vol > $0',
+      count: activeSummary.stillTradedCount,
+      pct: activeSummary.stillTradedPct,
+      color: '#64748B',
+      dropFromPrevPp: Number((activeSummary.stillTradedPct - activeSummary.stillLiquidPct).toFixed(1)),
+      definition: 'Pools recording any DEX volume in the last 24h (regardless of whether reserve clears $1,000).',
+    },
+    {
+      id: 'survived',
+      label: 'Survived',
+      sublabel: 'Liquid AND Traded',
       count: activeSummary.survivedCount,
       pct: activeSummary.survivedPct,
-      fill: '#00C896',
+      color: '#00C896',
       dropFromPrevPp: Number((activeSummary.survivedPct - activeSummary.stillLiquidPct).toFixed(1)),
-      note: 'Primary definition: >=$1,000 reserve AND >$0 24h DEX volume.',
+      definition: 'Primary survival definition: reserve >= $1,000 AND 24h DEX volume > $0.',
     },
     {
-      stage: 'Active Flow (>=$100/d)',
-      shortLabel: 'Active >=$100',
+      id: 'active',
+      label: 'Active Flow',
+      sublabel: 'Sensitivity >= $100/d',
       count: activeSummary.activeSurvivedCount,
       pct: activeSummary.activeSurvivedPct,
-      fill: '#009E77',
+      color: '#009E77',
       dropFromPrevPp: Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1)),
-      note: 'Sensitivity check: >=$1,000 reserve AND >=$100 24h trading volume.',
+      isSensitivity: true,
+      definition: 'Stricter sensitivity threshold: reserve >= $1,000 AND 24h trading volume >= $100.',
     },
   ];
 
@@ -95,199 +114,294 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
   }
 
   return (
-    <section id="funnel" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-      <div className="flex flex-col gap-4 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-            <span className="rounded bg-[#1B2330] px-1.5 py-0.5 font-semibold text-[#FACC15]">01</span>
-            <span className="text-[#7E8B9E]">SURVIVAL FUNNEL · STEP DROP-OFF</span>
+    <Tooltip.Provider delayDuration={100}>
+      <section id="funnel" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
+              <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">01</span>
+              <span className="text-[#94A3B8]">FIGURE 01 · SURVIVAL FUNNEL · STEP DROP-OFF</span>
+            </div>
+            <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+              Where liquidity looks alive after trading stops
+            </h2>
+            <p className="mt-1 text-xs text-[#94A3B8]">
+              Comparing reserve eligibility against actual 24h trading activity reveals how many liquid-looking pools are
+              idle bonding curves.
+            </p>
           </div>
-          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#F3F6FA] sm:text-2xl">
-            Where liquidity looks alive after trading stops
-          </h2>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Funnel cohort selector">
-          {tabs.map((tab) => {
-            const isActive = activeId === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelect(tab.id)}
-                className={`cursor-pointer rounded border px-2.5 py-1 font-mono-num text-xs transition ${
-                  isActive
-                    ? 'border-[#00C896] bg-[#00C896]/15 font-semibold text-[#00C896]'
-                    : 'border-[#232B36] bg-[#11161D] text-[#C4CDD8] hover:border-[#313C4B] hover:text-[#F3F6FA]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        {/* Main Horizontal Funnel Visual (Recharts) */}
-        <div className="min-w-0 lg:col-span-8">
-          <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3 sm:p-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-mono-num text-[#C4CDD8]">
-                Active slice: <strong className="text-[#F3F6FA]">{activeSummary.label}</strong> (n={activeSummary.n})
-              </span>
-              <span className="font-mono-num text-[11px] text-[#7E8B9E]">% of sampled cohort (0–100%)</span>
-            </div>
-
-            <div className="h-[248px] w-full min-w-0">
-              <ResponsiveContainer width="100%" height={248} minWidth={0}>
-                <BarChart data={data} layout="vertical" margin={{ top: 6, right: 94, left: 4, bottom: 6 }} barCategoryGap={14}>
-                  <XAxis
-                    type="number"
-                    domain={[0, 100]}
-                    tickFormatter={(v) => `${v}%`}
-                    tick={{ fill: '#7E8B9E', fontSize: 11, fontFamily: 'var(--font-mono)' }}
-                    axisLine={{ stroke: '#232B36' }}
-                    tickLine={{ stroke: '#232B36' }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="shortLabel"
-                    width={102}
-                    tick={{ fill: '#C4CDD8', fontSize: 12, fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const d = payload[0].payload as FunnelDatum;
-                      return (
-                        <div className="max-w-[260px] rounded border border-[#313C4B] bg-[#0A0E14] p-3 text-xs shadow-xl">
-                          <div className="font-semibold text-[#F3F6FA]">{d.stage}</div>
-                          <div className="mt-1 font-mono-num text-sm font-bold" style={{ color: d.fill }}>
-                            {d.pct}% ({d.count}/{activeSummary.n})
-                          </div>
-                          {d.dropFromPrevPp !== null && (
-                            <div className="mt-0.5 font-mono-num text-[11px] text-[#FACC15]">
-                              Step delta: {d.dropFromPrevPp > 0 ? `+${d.dropFromPrevPp}` : d.dropFromPrevPp} pp vs prior stage
-                            </div>
-                          )}
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-[#7E8B9E]">{d.note}</p>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Bar dataKey="pct" radius={[0, 4, 4, 0]} maxBarSize={36} isAnimationActive={false}>
-                    {data.map((entry) => (
-                      <Cell key={entry.stage} fill={entry.fill} />
-                    ))}
-                    <LabelList
-                      dataKey="pct"
-                      position="right"
-                      formatter={(value) => {
-                        const pctNum = typeof value === 'number' ? value : Number(value ?? 0);
-                        const row = data.find((item) => item.pct === pctNum);
-                        return row ? `${pctNum}% (${row.count})` : `${pctNum}%`;
-                      }}
-                      style={{
-                        fill: '#F3F6FA',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        fontFamily: 'var(--font-mono)',
-                      }}
-                    />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Step-by-step drop-off rail */}
-            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[#232B36] pt-3 sm:grid-cols-3">
-              {data.slice(1).map((step) => (
-                <div
-                  key={step.stage}
-                  className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2"
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Funnel cohort selector">
+            {tabs.map((tab) => {
+              const isActive = activeId === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelect(tab.id)}
+                  className={`cursor-pointer rounded border px-2.5 py-1 font-mono-num text-xs transition ${
+                    isActive
+                      ? 'border-[#00C896] bg-[#00C896]/15 font-semibold text-[#00C896]'
+                      : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#313C4B] hover:text-[#F8FAFC]'
+                  }`}
                 >
-                  <span className="text-[11px] text-[#7E8B9E]">{step.shortLabel}</span>
-                  <span
-                    className={`font-mono-num text-xs font-semibold ${
-                      step.shortLabel === 'Survived' ? 'text-[#FACC15]' : 'text-[#C4CDD8]'
-                    }`}
-                  >
-                    {step.dropFromPrevPp} pp
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-12">
+          {/* Precision Editorial Horizontal Bar Funnel (zero Recharts label-tie bugs) */}
+          <div className="min-w-0 lg:col-span-8">
+            <div className="rounded-md border border-[#232B36] bg-[#11161D] p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-mono-num text-[#CBD5E1]">
+                  Active slice: <strong className="text-[#F8FAFC]">{activeSummary.label}</strong>{' '}
+                  <span className="text-[#94A3B8]">(n={activeSummary.n})</span>
+                </span>
+                <span className="font-mono-num text-[11px] text-[#94A3B8]">
+                  Hover any stage for rule &amp; denominator
+                </span>
+              </div>
+
+              <div key={activeId} className="space-y-3">
+                {stages.map((stage, idx) => {
+                  const barWidth = Math.max(stage.pct, stage.count > 0 ? 1.5 : 0);
+                  const showInlineCliff = stage.id === 'liquid' && zombieDropPp > 0;
+                  const cliffLeftPct = Math.min(96, Math.max(activeSummary.survivedPct, 0));
+                  const cliffWidthPct = Math.max(0, activeSummary.stillLiquidPct - activeSummary.survivedPct);
+
+                  return (
+                    <div key={stage.id}>
+                      {stage.isSensitivity && (
+                        <div className="mb-3 flex items-center gap-2 pt-1">
+                          <div className="h-px flex-1 bg-[#232B36]" />
+                          <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                            SENSITIVITY CHECK
+                          </span>
+                          <div className="h-px flex-1 bg-[#232B36]" />
+                        </div>
+                      )}
+
+                      <Tooltip.Root>
+                        <Tooltip.Trigger asChild>
+                          <div className="group grid cursor-default grid-cols-1 items-center gap-2 rounded px-1.5 py-1 transition hover:bg-[#151B24] sm:grid-cols-12 sm:gap-3">
+                            {/* Stage Name */}
+                            <div className="flex items-baseline justify-between sm:col-span-3 sm:block">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="inline-block h-2 w-2 shrink-0 rounded-[2px]"
+                                  style={{ backgroundColor: stage.color }}
+                                />
+                                <span className="text-xs font-semibold text-[#F8FAFC]">{stage.label}</span>
+                              </div>
+                              <div className="font-mono-num text-[10px] text-[#94A3B8] sm:pl-3.5">
+                                {stage.sublabel}
+                              </div>
+                            </div>
+
+                            {/* Precision Proportional Track + Bar Wipe */}
+                            <div className="sm:col-span-6">
+                              <div className="relative h-7 w-full overflow-hidden rounded-[4px] border border-[#232B36] bg-[#0A0E14]">
+                                {/* Subtle 25 / 50 / 75 scale guides */}
+                                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-[#232B36]/60" />
+                                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#232B36]/60" />
+                                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[#232B36]/60" />
+
+                                <div
+                                  className="animate-bar-wipe flex h-full items-center rounded-r-[3px]"
+                                  style={{
+                                    width: `${barWidth}%`,
+                                    backgroundColor: stage.color,
+                                    animationDelay: `${idx * 45}ms`,
+                                  }}
+                                >
+                                  {stage.pct >= 28 && (
+                                    <span className="truncate px-2 font-mono-num text-[11px] font-bold text-[#0A0E14]">
+                                      {stage.pct}%
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Direct Percent + Exact Count Readout */}
+                            <div className="flex items-baseline justify-between gap-2 font-mono-num sm:col-span-3 sm:justify-end">
+                              <span
+                                className="text-xs font-bold"
+                                style={{
+                                  color:
+                                    stage.id === 'survived'
+                                      ? '#00C896'
+                                      : stage.id === 'liquid'
+                                        ? '#FFB224'
+                                        : '#F8FAFC',
+                                }}
+                              >
+                                {stage.pct}%
+                              </span>
+                              <span className="text-[11px] text-[#94A3B8]">
+                                ({stage.count}/{activeSummary.n})
+                              </span>
+                            </div>
+                          </div>
+                        </Tooltip.Trigger>
+                        <Tooltip.Portal>
+                          <Tooltip.Content
+                            sideOffset={6}
+                            className="z-50 max-w-[270px] rounded border border-[#313C4B] bg-[#0A0E14] p-3 text-xs text-[#F8FAFC] shadow-2xl"
+                          >
+                            <div className="font-semibold text-[#F8FAFC]">{stage.label}</div>
+                            <div className="mt-1 font-mono-num text-sm font-bold" style={{ color: stage.color }}>
+                              {stage.pct}% ({stage.count}/{activeSummary.n})
+                            </div>
+                            {stage.dropFromPrevPp !== null && (
+                              <div className="mt-0.5 font-mono-num text-[11px] text-[#FACC15]">
+                                {stage.id === 'survived'
+                                  ? `Liquid → Survived delta: ${stage.dropFromPrevPp} pp`
+                                  : `Step delta: ${stage.dropFromPrevPp > 0 ? `+${stage.dropFromPrevPp}` : stage.dropFromPrevPp} pp`}
+                              </div>
+                            )}
+                            <p className="mt-1.5 text-[11px] leading-relaxed text-[#94A3B8]">{stage.definition}</p>
+                          </Tooltip.Content>
+                        </Tooltip.Portal>
+                      </Tooltip.Root>
+
+                      {/* Inline Yellow Liquid -> Traded Cliff Annotation Bracket */}
+                      {showInlineCliff && (
+                        <div className="mt-1.5 mb-1 grid grid-cols-1 items-center gap-2 px-1.5 sm:grid-cols-12 sm:gap-3">
+                          <div className="hidden sm:col-span-3 sm:block" />
+                          <div className="relative sm:col-span-6">
+                            <div className="relative h-5 w-full">
+                              <div
+                                className="absolute top-0 bottom-0 flex items-center justify-center border-x border-b border-dashed border-[#FACC15]/75 bg-[#FACC15]/[0.06]"
+                                style={{
+                                  left: `${cliffLeftPct}%`,
+                                  width: `${Math.max(cliffWidthPct, 6)}%`,
+                                }}
+                              >
+                                <span className="whitespace-nowrap px-1.5 font-mono-num text-[10px] font-semibold text-[#FACC15]">
+                                  −{zombieDropPp} pp zombie cliff
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="font-mono-num text-[10px] text-[#FACC15] sm:col-span-3 sm:text-right">
+                            {activeSummary.zombieLiquidCount}/{activeSummary.n} idle curves
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Scale Axis + Step Drop-Off Rail */}
+              <div className="mt-3 hidden grid-cols-12 gap-3 px-1.5 sm:grid">
+                <div className="col-span-3" />
+                <div className="col-span-6 flex justify-between font-mono-num text-[10px] text-[#94A3B8]">
+                  <span>0%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>75%</span>
+                  <span>100%</span>
+                </div>
+                <div className="col-span-3" />
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#232B36] pt-3 sm:grid-cols-3">
+                <div className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2">
+                  <span className="text-[11px] text-[#94A3B8]">Sampled → Liquid</span>
+                  <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
+                    {Number((activeSummary.stillLiquidPct - 100).toFixed(1))} pp
                   </span>
                 </div>
-              ))}
+                <div className="flex items-center justify-between rounded border border-[#FACC15]/35 bg-[#FACC15]/[0.06] px-3 py-2">
+                  <span className="text-[11px] font-medium text-[#FACC15]">Liquid → Survived</span>
+                  <span className="font-mono-num text-xs font-bold text-[#FACC15]">−{zombieDropPp} pp</span>
+                </div>
+                <div className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2">
+                  <span className="text-[11px] text-[#94A3B8]">Survived → Active</span>
+                  <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
+                    {Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1))} pp
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Editorial Annotation Card: The Zombie Cliff */}
+          <div className="flex flex-col justify-between gap-4 lg:col-span-4">
+            <div className="rounded-md border border-[#232B36] border-l-2 border-l-[#FACC15] bg-[#11161D] p-4">
+              <div className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FACC15]">
+                LIQUID → TRADED CLIFF
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="font-mono-num text-4xl font-bold tracking-tight text-[#FFB224]">
+                  −{zombieDropPp} pp
+                </span>
+                <span className="font-mono-num text-xs text-[#94A3B8]">illusion gap</span>
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-[#CBD5E1]">
+                In <strong className="text-[#F8FAFC]">{activeSummary.label}</strong>,{' '}
+                <span className="font-mono-num font-semibold text-[#FFB224]">
+                  {activeSummary.zombieLiquidCount}/{activeSummary.n} ({activeSummary.zombieLiquidPct}%)
+                </span>{' '}
+                pools clear the <span className="font-mono-num">$1,000</span> reserve floor yet record{' '}
+                <span className="font-mono-num text-[#F6465D]">$0</span> in 24h volume (only{' '}
+                <span className="font-mono-num text-[#F8FAFC]">{activeSummary.stillTradedPct}%</span> saw any trade at
+                all). Liquidity filters alone mistake idle bonding curves for live markets.
+              </p>
+            </div>
+
+            {/* 4-Cohort Mini Comparison Strip */}
+            <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3.5">
+              <div className="mb-2.5 flex items-center justify-between text-[11px]">
+                <span className="font-mono-num uppercase tracking-wider text-[#94A3B8]">All 4 Cohorts</span>
+                <span className="font-mono-num text-[#94A3B8]">Survived / Zombie</span>
+              </div>
+              <div className="space-y-2">
+                {snapshot.cohorts.map((c) => {
+                  const isCurrent = activeId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleSelect(c.id)}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded border px-2.5 py-1.5 text-left transition ${
+                        isCurrent
+                          ? 'border-[#00C896]/60 bg-[#00C896]/10'
+                          : 'border-[#232B36] bg-[#151B24] hover:border-[#313C4B]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[#F8FAFC]">
+                        {c.label}
+                        {c.id === '7d' && (
+                          <span className="rounded bg-[#FFB224]/15 px-1 py-0.5 text-[9px] text-[#FFB224]">CORE</span>
+                        )}
+                        {c.id === '30d' && <span className="text-[#FACC15]">*</span>}
+                      </span>
+                      <div className="flex items-center gap-2 font-mono-num text-xs">
+                        <span className="text-[#00C896]">{c.survivedPct}%</span>
+                        <span className="text-[#475569]">/</span>
+                        <span className="text-[#FFB224]">{c.zombieLiquidPct}%</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2.5 text-[10px] leading-relaxed text-[#94A3B8]">
+                <span className="text-[#FACC15]">*</span> 30d reflects indexer pruning of dead curves, not token
+                recovery.
+              </p>
             </div>
           </div>
         </div>
-
-        {/* Editorial Annotation Card: The Zombie Cliff */}
-        <div className="flex flex-col justify-between gap-4 lg:col-span-4">
-          <div className="rounded-md border border-[#232B36] border-l-2 border-l-[#FACC15] bg-[#11161D] p-4">
-            <div className="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#FACC15]">
-              LIQUID -&gt; TRADED CLIFF
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono-num text-4xl font-bold tracking-tight text-[#FFB224]">
-                -{zombieDropPp} pp
-              </span>
-              <span className="font-mono-num text-xs text-[#7E8B9E]">illusion gap</span>
-            </div>
-            <p className="mt-2.5 text-xs leading-relaxed text-[#C4CDD8]">
-              In <strong className="text-[#F3F6FA]">{activeSummary.label}</strong>,{' '}
-              <span className="font-mono-num font-semibold text-[#FFB224]">
-                {activeSummary.zombieLiquidCount}/{activeSummary.n} ({activeSummary.zombieLiquidPct}%)
-              </span>{' '}
-              pools clear the <span className="font-mono-num">$1,000</span> reserve floor yet record{' '}
-              <span className="font-mono-num text-[#F6465D]">$0</span> in 24h volume. Liquidity filters alone mistake
-              idle virtual bonding curves for live markets.
-            </p>
-          </div>
-
-          {/* 4-Cohort Mini Comparison Strip */}
-          <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3.5">
-            <div className="mb-2.5 flex items-center justify-between text-[11px]">
-              <span className="font-mono-num uppercase tracking-wider text-[#7E8B9E]">All 4 Cohorts</span>
-              <span className="font-mono-num text-[#7E8B9E]">Survived / Zombie</span>
-            </div>
-            <div className="space-y-2">
-              {snapshot.cohorts.map((c) => {
-                const isCurrent = activeId === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => handleSelect(c.id)}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded border px-2.5 py-1.5 text-left transition ${
-                      isCurrent
-                        ? 'border-[#00C896]/60 bg-[#00C896]/10'
-                        : 'border-[#232B36] bg-[#151B24] hover:border-[#313C4B]'
-                    }`}
-                  >
-                    <span className="font-mono-num text-xs font-semibold text-[#F3F6FA]">
-                      {c.label}
-                      {c.id === '30d' && <span className="ml-1 text-[#FACC15]">*</span>}
-                    </span>
-                    <div className="flex items-center gap-3 font-mono-num text-xs">
-                      <span className="text-[#00C896]">{c.survivedPct}%</span>
-                      <span className="text-[#7E8B9E]">/</span>
-                      <span className="text-[#FFB224]">{c.zombieLiquidPct}%</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-[10px] text-[#7E8B9E]">
-              <span className="text-[#FACC15]">*</span> 30d reflects indexer pruning of dead curves, not token recovery.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </Tooltip.Provider>
   );
 }

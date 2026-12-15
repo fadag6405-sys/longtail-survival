@@ -38,31 +38,37 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
       <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-            <span className="rounded bg-[#1B2330] px-1.5 py-0.5 font-semibold text-[#FACC15]">03</span>
-            <span className="text-[#7E8B9E]">COHORT SURVIVAL MATRIX · PERCENT + COUNT</span>
+            <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">03</span>
+            <span className="text-[#94A3B8]">FIGURE 03 · COHORT SURVIVAL MATRIX · PERCENT + COUNT</span>
           </div>
-          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#F3F6FA] sm:text-2xl">
+          <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
             Liquidity medians, zombie ratios, and DEX venue shift
           </h2>
         </div>
 
-        {selectedCohort !== 'all' && (
-          <button
-            type="button"
-            onClick={() => onSelectCohort('all')}
-            className="w-fit cursor-pointer rounded border border-[#313C4B] bg-[#11161D] px-3 py-1 font-mono-num text-xs text-[#C4CDD8] transition hover:border-[#00C896] hover:text-[#F3F6FA]"
-          >
-            Clear cohort filter ({selectedCohort})
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {selectedCohort !== 'all' ? (
+            <button
+              type="button"
+              onClick={() => onSelectCohort('all')}
+              className="w-fit cursor-pointer rounded border border-[#00C896]/50 bg-[#00C896]/10 px-3 py-1 font-mono-num text-xs font-medium text-[#00C896] transition hover:bg-[#00C896] hover:text-[#0A0E14]"
+            >
+              Clear filter: {selectedCohort} ×
+            </button>
+          ) : (
+            <span className="hidden font-mono-num text-[11px] text-[#94A3B8] sm:inline">
+              Click any cohort row to filter Explorer
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Desktop Matrix Table */}
+      {/* Desktop Matrix Table (DeFiLlama-grade tabular hierarchy + inline micro-bars) */}
       <div className="mt-4 hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#232B36] font-mono-num text-[11px] uppercase tracking-wider text-[#7E8B9E]">
-              <th className="py-3 pr-4 font-medium">Cohort (Span)</th>
+            <tr className="border-b border-[#232B36] font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
+              <th className="py-3 pr-4 pl-2 font-medium">Cohort (Span)</th>
               <th className="px-3 py-3 text-right font-medium">n</th>
               <th className="px-3 py-3 text-right font-medium">Liquid &gt;=$1k</th>
               <th className="px-3 py-3 text-right font-medium">Traded &gt;$0</th>
@@ -77,67 +83,106 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
           <tbody className="divide-y divide-[#232B36]">
             {cohorts.map((c) => {
               const isSelected = selectedCohort === c.id;
+              const isCoreCliff = c.id === '7d';
               return (
                 <tr
                   key={c.id}
                   onClick={() => onSelectCohort(isSelected ? 'all' : c.id)}
                   className={`cursor-pointer transition ${
-                    isSelected ? 'bg-[#00C896]/10' : 'hover:bg-[#1B2330]/70'
+                    isSelected
+                      ? 'bg-[#00C896]/10'
+                      : isCoreCliff
+                        ? 'bg-[#FFB224]/[0.04] hover:bg-[#FFB224]/[0.08]'
+                        : 'hover:bg-[#1B2430]/75'
                   }`}
                 >
-                  <td className="py-3.5 pr-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono-num text-sm font-bold text-[#F3F6FA]">{c.label}</span>
-                      {c.id === '30d' && <span className="font-mono-num text-[11px] text-[#FACC15]">*</span>}
+                  <td
+                    className={`py-3.5 pr-4 pl-2.5 ${
+                      isSelected
+                        ? 'border-l-2 border-l-[#00C896]'
+                        : isCoreCliff
+                          ? 'border-l-2 border-l-[#FFB224]'
+                          : 'border-l-2 border-l-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono-num text-sm font-bold text-[#F8FAFC]">{c.label}</span>
+                      {isCoreCliff && (
+                        <span className="rounded bg-[#FFB224]/15 px-1.5 py-0.5 font-mono-num text-[9px] font-semibold text-[#FFB224]">
+                          CORE CLIFF
+                        </span>
+                      )}
+                      {c.id === '30d' && <span className="font-mono-num text-[11px] font-bold text-[#FACC15]">*</span>}
+                      {isSelected && (
+                        <span className="rounded bg-[#00C896]/15 px-1.5 py-0.5 font-mono-num text-[9px] font-semibold text-[#00C896]">
+                          ACTIVE
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-0.5 font-mono-num text-[10px] text-[#7E8B9E]">
+                    <div className="mt-0.5 font-mono-num text-[10px] text-[#94A3B8]">
                       ~{fmtSpan(c.sampleSpanMinutes)} span
                     </div>
                   </td>
 
-                  <td className="px-3 py-3.5 text-right font-mono-num text-[#C4CDD8]">{c.n}</td>
+                  <td className="px-3 py-3.5 text-right font-mono-num text-[#CBD5E1]">{c.n}</td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="font-semibold text-[#F3F6FA]">{c.stillLiquidPct}%</div>
-                    <div className="text-[10px] text-[#7E8B9E]">({c.stillLiquidCount}/{c.n})</div>
+                    <div className="font-semibold text-[#F8FAFC]">{c.stillLiquidPct}%</div>
+                    <div className="text-[10px] text-[#94A3B8]">({c.stillLiquidCount}/{c.n})</div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="font-semibold text-[#C4CDD8]">{c.stillTradedPct}%</div>
-                    <div className="text-[10px] text-[#7E8B9E]">({c.stillTradedCount}/{c.n})</div>
+                    <div className="font-semibold text-[#CBD5E1]">{c.stillTradedPct}%</div>
+                    <div className="text-[10px] text-[#94A3B8]">({c.stillTradedCount}/{c.n})</div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="inline-flex flex-col items-end rounded bg-[#00C896]/12 px-2 py-1">
+                    <div className="inline-flex min-w-[78px] flex-col items-end rounded bg-[#00C896]/12 px-2 py-1.5">
                       <span className="font-bold text-[#00C896]">{c.survivedPct}%</span>
-                      <span className="text-[10px] text-[#00C896]/80">({c.survivedCount}/{c.n})</span>
+                      <span className="text-[10px] text-[#00C896]/85">({c.survivedCount}/{c.n})</span>
+                      <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-[#0A0E14]/80">
+                        <div
+                          className="h-full rounded-full bg-[#00C896]"
+                          style={{ width: `${Math.min(100, c.survivedPct)}%` }}
+                        />
+                      </div>
                     </div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="inline-flex flex-col items-end rounded bg-[#FFB224]/12 px-2 py-1">
+                    <div className="inline-flex min-w-[78px] flex-col items-end rounded bg-[#FFB224]/12 px-2 py-1.5">
                       <span className="font-bold text-[#FFB224]">{c.zombieLiquidPct}%</span>
-                      <span className="text-[10px] text-[#FFB224]/80">({c.zombieLiquidCount}/{c.n})</span>
+                      <span className="text-[10px] text-[#FFB224]/85">({c.zombieLiquidCount}/{c.n})</span>
+                      <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-[#0A0E14]/80">
+                        <div
+                          className="h-full rounded-full bg-[#FFB224]"
+                          style={{ width: `${Math.min(100, c.zombieLiquidPct)}%` }}
+                        />
+                      </div>
                     </div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="font-semibold text-[#C4CDD8]">{c.activeSurvivedPct}%</div>
-                    <div className="text-[10px] text-[#7E8B9E]">({c.activeSurvivedCount}/{c.n})</div>
+                    <div className="font-semibold text-[#CBD5E1]">{c.activeSurvivedPct}%</div>
+                    <div className="text-[10px] text-[#94A3B8]">({c.activeSurvivedCount}/{c.n})</div>
                   </td>
 
                   <td className="px-3 py-3.5 text-right font-mono-num">
-                    <div className="font-semibold text-[#F3F6FA]">{fmtUsd(c.medianReserveUsd)}</div>
-                    <div className="text-[10px] text-[#7E8B9E]">
+                    <div className="font-semibold text-[#F8FAFC]">{fmtUsd(c.medianReserveUsd)}</div>
+                    <div className="text-[10px] text-[#94A3B8]">
                       {fmtUsd(c.p25ReserveUsd)}–{fmtUsd(c.p75ReserveUsd)}
                     </div>
                   </td>
 
-                  <td className="px-3 py-3.5 text-right font-mono-num font-semibold text-[#F3F6FA]">
+                  <td
+                    className={`px-3 py-3.5 text-right font-mono-num font-semibold ${
+                      c.medianVolume24hUsd > 0 ? 'text-[#00C896]' : 'text-[#F6465D]'
+                    }`}
+                  >
                     {fmtUsd(c.medianVolume24hUsd)}
                   </td>
 
-                  <td className="py-3.5 pl-4 text-[11px] text-[#C4CDD8]">{topDexes(c)}</td>
+                  <td className="py-3.5 pl-4 text-[11px] text-[#CBD5E1]">{topDexes(c)}</td>
                 </tr>
               );
             })}
@@ -145,60 +190,94 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
         </table>
       </div>
 
-      {/* Mobile 390px Stacked Cards (zero horizontal overflow) */}
+      {/* Mobile 390px Stacked Cards (full Liquid/Traded/Survived/Zombie/Active parity, zero overflow) */}
       <div className="mt-4 space-y-3 md:hidden">
         {cohorts.map((c) => {
           const isSelected = selectedCohort === c.id;
+          const isCoreCliff = c.id === '7d';
           return (
             <button
               key={c.id}
               type="button"
               onClick={() => onSelectCohort(isSelected ? 'all' : c.id)}
               className={`block w-full rounded-md border p-3.5 text-left transition ${
-                isSelected ? 'border-[#00C896] bg-[#00C896]/10' : 'border-[#232B36] bg-[#11161D]'
+                isSelected
+                  ? 'border-[#00C896] bg-[#00C896]/10'
+                  : isCoreCliff
+                    ? 'border-[#FFB224]/55 bg-[#11161D]'
+                    : 'border-[#232B36] bg-[#11161D]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-mono-num text-sm font-bold text-[#F3F6FA]">
-                  {c.label} {c.id === '30d' ? '*' : ''}
-                </span>
-                <span className="font-mono-num text-[11px] text-[#7E8B9E]">
-                  n={c.n} · ~{fmtSpan(c.sampleSpanMinutes)} span
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-num text-sm font-bold text-[#F8FAFC]">
+                    {c.label}
+                    {c.id === '30d' && <span className="ml-0.5 text-[#FACC15]">*</span>}
+                  </span>
+                  {isCoreCliff && (
+                    <span className="rounded bg-[#FFB224]/15 px-1.5 py-0.5 font-mono-num text-[9px] font-semibold text-[#FFB224]">
+                      CORE CLIFF
+                    </span>
+                  )}
+                </div>
+                <span className="font-mono-num text-[11px] text-[#94A3B8]">
+                  n={c.n} · ~{fmtSpan(c.sampleSpanMinutes)}
                 </span>
               </div>
-              <div className="mt-2.5 grid grid-cols-3 gap-2 font-mono-num">
+
+              {/* Liquid vs Traded baseline strip (consistent 2-row alignment) */}
+              <div className="mt-2.5 grid grid-cols-2 gap-2 font-mono-num text-[11px]">
+                <div className="rounded border border-[#232B36] bg-[#151B24] px-2.5 py-1.5">
+                  <div className="text-[10px] text-[#94A3B8]">Liquid &gt;=$1k</div>
+                  <div className="mt-0.5 font-semibold text-[#F8FAFC]">
+                    {c.stillLiquidPct}% <span className="text-[10px] font-normal text-[#94A3B8]">({c.stillLiquidCount}/{c.n})</span>
+                  </div>
+                </div>
+                <div className="rounded border border-[#232B36] bg-[#151B24] px-2.5 py-1.5">
+                  <div className="text-[10px] text-[#94A3B8]">Traded &gt;$0</div>
+                  <div className="mt-0.5 font-semibold text-[#CBD5E1]">
+                    {c.stillTradedPct}% <span className="text-[10px] font-normal text-[#94A3B8]">({c.stillTradedCount}/{c.n})</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Survived / Zombie / Active trio */}
+              <div className="mt-2 grid grid-cols-3 gap-2 font-mono-num">
                 <div className="rounded bg-[#00C896]/12 p-2">
-                  <div className="text-[10px] text-[#7E8B9E]">Survived</div>
+                  <div className="text-[10px] text-[#94A3B8]">Survived</div>
                   <div className="text-sm font-bold text-[#00C896]">{c.survivedPct}%</div>
-                  <div className="text-[10px] text-[#00C896]/80">({c.survivedCount}/{c.n})</div>
+                  <div className="text-[10px] text-[#00C896]/85">({c.survivedCount}/{c.n})</div>
                 </div>
                 <div className="rounded bg-[#FFB224]/12 p-2">
-                  <div className="text-[10px] text-[#7E8B9E]">Zombie</div>
+                  <div className="text-[10px] text-[#94A3B8]">Zombie</div>
                   <div className="text-sm font-bold text-[#FFB224]">{c.zombieLiquidPct}%</div>
-                  <div className="text-[10px] text-[#FFB224]/80">({c.zombieLiquidCount}/{c.n})</div>
+                  <div className="text-[10px] text-[#FFB224]/85">({c.zombieLiquidCount}/{c.n})</div>
                 </div>
                 <div className="rounded bg-[#151B24] p-2">
-                  <div className="text-[10px] text-[#7E8B9E]">Active &gt;=$100</div>
-                  <div className="text-sm font-bold text-[#F3F6FA]">{c.activeSurvivedPct}%</div>
-                  <div className="text-[10px] text-[#7E8B9E]">({c.activeSurvivedCount}/{c.n})</div>
+                  <div className="text-[10px] text-[#94A3B8]">Active &gt;=$100</div>
+                  <div className="text-sm font-bold text-[#F8FAFC]">{c.activeSurvivedPct}%</div>
+                  <div className="text-[10px] text-[#94A3B8]">({c.activeSurvivedCount}/{c.n})</div>
                 </div>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#232B36] pt-2 font-mono-num text-[11px] text-[#C4CDD8]">
+
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#232B36] pt-2 font-mono-num text-[11px] text-[#CBD5E1]">
                 <span>Med Liq: {fmtUsd(c.medianReserveUsd)}</span>
-                <span>Med Vol: {fmtUsd(c.medianVolume24hUsd)}</span>
+                <span className={c.medianVolume24hUsd > 0 ? 'text-[#00C896]' : 'text-[#F6465D]'}>
+                  Med Vol: {fmtUsd(c.medianVolume24hUsd)}
+                </span>
               </div>
-              <div className="mt-1 text-[11px] text-[#7E8B9E]">{topDexes(c)}</div>
+              <div className="mt-1 text-[11px] text-[#94A3B8]">{topDexes(c)}</div>
             </button>
           );
         })}
       </div>
 
       {/* Explicit Window Compression & Indexer Pruning Footnote */}
-      <div className="mt-4 flex items-start gap-2 rounded border border-[#232B36] bg-[#11161D] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#C4CDD8]">
+      <div className="mt-4 flex items-start gap-2 rounded border border-[#232B36] bg-[#11161D] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#CBD5E1]">
         <span className="mt-0.5 font-mono-num font-bold text-[#FACC15]">*</span>
         <p>
-          <strong className="text-[#F3F6FA]">Window compression &amp; survivorship bias:</strong>{' '}
-          <code className="font-mono-num text-[#F3F6FA]">sort=pool_created_at_desc</code> fills recent cohorts across
+          <strong className="text-[#F8FAFC]">Window compression &amp; survivorship bias:</strong>{' '}
+          <code className="font-mono-num text-[#F8FAFC]">sort=pool_created_at_desc</code> fills recent cohorts across
           minutes while 14d/30d span hours, and older dead curves prune out of active indexes while migrated AMMs
           (PumpSwap/Raydium/Meteora) persist. Click any row to filter the Pool Explorer below.
         </p>
