@@ -4,8 +4,8 @@
 
 LongTail Survival measures how many Solana token pools are still liquid **and** still traded 1, 7, 14 and 30 days after launch. It uses live data from the CoinGecko Onchain API.
 
-- **Live demo:** `[LIVE_VERCEL_URL]`
-- **Demo video (≤3 min):** `[DEMO_VIDEO_URL]`
+- **Live demo:** https://longtail-survival.vercel.app/
+- **Demo video (≤3 min):** `[DEMO_VIDEO_URL]` *(script ready at [docs/demo-video-script.md](docs/demo-video-script.md))*
 - **Built for:** Superteam × CoinGecko *Long Tail: Analytics, Data & Media*
 - **Data:** [CoinGecko API](https://www.coingecko.com/en/api) / [GeckoTerminal](https://www.geckoterminal.com)
 
