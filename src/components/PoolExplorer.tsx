@@ -91,20 +91,22 @@ export function PoolExplorer({
   const visible = filtered.slice(0, limit);
 
   return (
-    <section id="explorer" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <section id="explorer" className="lt-glass-panel rounded-[20px] border border-[#223149] p-5 sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-[#223149] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-            <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">04</span>
+            <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
+              04
+            </span>
             <span className="text-[#94A3B8]">FIGURE 04 · POOL EXPLORER · LIVE ON-CHAIN DRILL-DOWN</span>
           </div>
-          <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+          <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-[#F4F7FB] sm:text-2xl">
             Inspect any pool&apos;s top holders, mint/freeze flags, and hourly OHLCV
           </h2>
         </div>
         <div className="font-mono-num text-xs text-[#94A3B8]">
-          Showing <span className="text-[#F8FAFC]">{visible.length}</span> of{' '}
-          <span className="text-[#F8FAFC]">{filtered.length}</span> matching pools
+          Showing <span className="text-[#F4F7FB]">{visible.length}</span> of{' '}
+          <span className="text-[#F4F7FB]">{filtered.length}</span> matching pools
         </div>
       </div>
 
@@ -115,7 +117,7 @@ export function PoolExplorer({
             <button
               type="button"
               onClick={() => onSelectPool(featuredSurvivor)}
-              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-md border p-3.5 text-left transition ${
+              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-[14px] border p-4 text-left transition ${
                 selectedPool?.address === featuredSurvivor.address
                   ? 'border-[#00C896] bg-[#00C896]/15'
                   : 'border-[#00C896]/40 bg-[#00C896]/[0.07] hover:border-[#00C896] hover:bg-[#00C896]/12'
@@ -126,16 +128,16 @@ export function PoolExplorer({
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                   PROOF A · ACTIVE SURVIVOR ({featuredSurvivor.cohortId})
                 </div>
-                <div className="mt-1 truncate text-sm font-bold text-[#F8FAFC]">
+                <div className="mt-1 truncate text-sm font-bold text-[#F4F7FB]">
                   {featuredSurvivor.baseSymbol} / {featuredSurvivor.quoteSymbol}{' '}
                   <span className="font-normal text-[#94A3B8]">on {featuredSurvivor.dexName}</span>
                 </div>
                 <div className="mt-1 font-mono-num text-xs text-[#CBD5E1]">
-                  Reserve <span className="text-[#F8FAFC]">{fmtUsd(featuredSurvivor.reserveUsd)}</span> · 24h Vol{' '}
+                  Reserve <span className="text-[#F4F7FB]">{fmtUsd(featuredSurvivor.reserveUsd)}</span> · 24h Vol{' '}
                   <span className="font-semibold text-[#00C896]">{fmtUsd(featuredSurvivor.volume24hUsd)}</span>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#00C896]/45 bg-[#11161D] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#00C896] transition group-hover:bg-[#00C896] group-hover:text-[#0A0E14]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#00C896]/45 bg-[#0E1622] px-3 py-1 font-mono-num text-[11px] font-semibold text-[#00C896] transition group-hover:bg-[#00C896] group-hover:text-[#070B12]">
                 Inspect <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </button>
@@ -145,7 +147,7 @@ export function PoolExplorer({
             <button
               type="button"
               onClick={() => onSelectPool(featuredZombie)}
-              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-md border p-3.5 text-left transition ${
+              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-[14px] border p-4 text-left transition ${
                 selectedPool?.address === featuredZombie.address
                   ? 'border-[#FFB224] bg-[#FFB224]/15'
                   : 'border-[#FFB224]/40 bg-[#FFB224]/[0.07] hover:border-[#FFB224] hover:bg-[#FFB224]/12'
@@ -156,7 +158,7 @@ export function PoolExplorer({
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                   PROOF B · 7D ZOMBIE CURVE ({featuredZombie.cohortId})
                 </div>
-                <div className="mt-1 truncate text-sm font-bold text-[#F8FAFC]">
+                <div className="mt-1 truncate text-sm font-bold text-[#F4F7FB]">
                   {featuredZombie.baseSymbol} / {featuredZombie.quoteSymbol}{' '}
                   <span className="font-normal text-[#94A3B8]">on {featuredZombie.dexName}</span>
                 </div>
@@ -165,7 +167,7 @@ export function PoolExplorer({
                   24h Vol <span className="font-semibold text-[#F6465D]">{fmtUsd(featuredZombie.volume24hUsd)}</span>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#FFB224]/45 bg-[#11161D] px-2.5 py-1 font-mono-num text-[11px] font-semibold text-[#FFB224] transition group-hover:bg-[#FFB224] group-hover:text-[#0A0E14]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFB224]/45 bg-[#0E1622] px-3 py-1 font-mono-num text-[11px] font-semibold text-[#FFB224] transition group-hover:bg-[#FFB224] group-hover:text-[#070B12]">
                 Inspect <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </button>
@@ -184,7 +186,7 @@ export function PoolExplorer({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter ticker, DEX, or address..."
               aria-label="Filter pools"
-              className="w-full rounded border border-[#232B36] bg-[#11161D] py-1.5 pr-3 pl-8 text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#00C896] focus:outline-none"
+              className="w-full rounded-full border border-[#223149] bg-[#0E1622] py-1.5 pr-3 pl-8 text-xs text-[#F4F7FB] placeholder-[#94A3B8] focus:border-[#00C896] focus:outline-none"
             />
           </div>
 
@@ -192,7 +194,7 @@ export function PoolExplorer({
             aria-label="Filter by cohort"
             value={selectedCohort}
             onChange={(e) => onSelectCohort(e.target.value as CohortId | 'all')}
-            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F8FAFC] focus:border-[#00C896] focus:outline-none"
+            className="rounded-full border border-[#223149] bg-[#0E1622] px-3 py-1.5 font-mono-num text-xs text-[#F4F7FB] focus:border-[#00C896] focus:outline-none"
           >
             <option value="all">All Cohorts</option>
             <option value="0-1d">0–1d</option>
@@ -205,7 +207,7 @@ export function PoolExplorer({
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as SurvivalStatus | 'all')}
-            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F8FAFC] focus:border-[#00C896] focus:outline-none"
+            className="rounded-full border border-[#223149] bg-[#0E1622] px-3 py-1.5 font-mono-num text-xs text-[#F4F7FB] focus:border-[#00C896] focus:outline-none"
           >
             <option value="all">All Statuses</option>
             <option value="survived">Survived</option>
@@ -218,7 +220,7 @@ export function PoolExplorer({
             aria-label="Sort pools"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="rounded border border-[#232B36] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#F8FAFC] focus:border-[#00C896] focus:outline-none"
+            className="rounded-full border border-[#223149] bg-[#0E1622] px-3 py-1.5 font-mono-num text-xs text-[#F4F7FB] focus:border-[#00C896] focus:outline-none"
           >
             <option value="volume_desc">Sort: 24h Volume High</option>
             <option value="reserve_desc">Sort: Reserve High</option>
@@ -230,7 +232,7 @@ export function PoolExplorer({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#313C4B] bg-[#11161D] px-2.5 py-1.5 font-mono-num text-xs text-[#CBD5E1] transition hover:border-[#00C896] hover:text-[#F8FAFC]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#2E4261] bg-[#131E2E] px-3 py-1.5 font-mono-num text-xs text-[#CBD5E1] transition hover:border-[#00C896] hover:text-[#F4F7FB]"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -243,7 +245,7 @@ export function PoolExplorer({
       <div className="mt-4 hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#232B36] font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
+            <tr className="border-b border-[#223149] font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
               <th className="py-2.5 pr-4 font-medium">Token / Pair</th>
               <th className="px-3 py-2.5 font-medium">Cohort</th>
               <th className="px-3 py-2.5 font-medium">Venue</th>
@@ -254,7 +256,7 @@ export function PoolExplorer({
               <th className="py-2.5 pl-3 text-right font-medium">Inspect</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#232B36]">
+          <tbody className="divide-y divide-[#223149]">
             {visible.map((pool) => {
               const badge = statusBadge(pool.status);
               const isSelected = selectedPool?.address === pool.address;
@@ -263,11 +265,11 @@ export function PoolExplorer({
                   key={pool.id}
                   onClick={() => onSelectPool(pool)}
                   className={`cursor-pointer transition ${
-                    isSelected ? 'bg-[#00C896]/12' : 'hover:bg-[#1B2430]/80'
+                    isSelected ? 'bg-[#00C896]/12' : 'hover:bg-[#131E2E]/85'
                   }`}
                 >
                   <td className="py-3 pr-4">
-                    <div className="font-semibold text-[#F8FAFC]">
+                    <div className="font-semibold text-[#F4F7FB]">
                       {pool.baseSymbol} <span className="font-normal text-[#94A3B8]">/ {pool.quoteSymbol}</span>
                     </div>
                     <div className="max-w-[220px] truncate text-[11px] text-[#94A3B8]">{pool.baseName}</div>
@@ -275,11 +277,13 @@ export function PoolExplorer({
                   <td className="px-3 py-3 font-mono-num text-[#CBD5E1]">{pool.cohortId}</td>
                   <td className="px-3 py-3 text-[#CBD5E1]">{pool.dexName}</td>
                   <td className="px-3 py-3">
-                    <span className={`inline-block rounded border px-2 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}>
+                    <span
+                      className={`inline-block rounded-full border px-2.5 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}
+                    >
                       {badge.label}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right font-mono-num text-[#F8FAFC]">{fmtUsd(pool.reserveUsd)}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-[#F4F7FB]">{fmtUsd(pool.reserveUsd)}</td>
                   <td
                     className={`px-3 py-3 text-right font-mono-num font-semibold ${
                       pool.volume24hUsd > 0 ? 'text-[#00C896]' : 'text-[#F6465D]'
@@ -287,9 +291,11 @@ export function PoolExplorer({
                   >
                     {fmtUsd(pool.volume24hUsd)}
                   </td>
-                  <td className="px-3 py-3 text-right font-mono-num text-[#CBD5E1]">{pool.tx24h.toLocaleString('en-US')}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-[#CBD5E1]">
+                    {pool.tx24h.toLocaleString('en-US')}
+                  </td>
                   <td className="py-3 pl-3 text-right">
-                    <span className="inline-flex items-center gap-1 rounded border border-[#232B36] bg-[#11161D] px-2 py-1 font-mono-num text-[10px] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#00C896]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#223149] bg-[#0E1622] px-2.5 py-1 font-mono-num text-[10px] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#00C896]">
                       Drill-down <ArrowUpRight className="h-3 w-3" />
                     </span>
                   </td>
@@ -304,7 +310,7 @@ export function PoolExplorer({
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#313C4B] bg-[#11161D] px-3 py-1.5 font-mono-num text-xs font-medium text-[#F8FAFC] transition hover:border-[#00C896] hover:text-[#00C896]"
+                      className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#2E4261] bg-[#0E1622] px-3 py-1.5 font-mono-num text-xs font-medium text-[#F4F7FB] transition hover:border-[#00C896] hover:text-[#00C896]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reset Filters
@@ -320,13 +326,13 @@ export function PoolExplorer({
       {/* Mobile 390px Card Stack */}
       <div className="mt-4 space-y-2.5 md:hidden">
         {visible.length === 0 ? (
-          <div className="rounded-md border border-[#232B36] bg-[#11161D] p-6 text-center">
+          <div className="lt-inner-card rounded-[14px] border border-[#223149] p-6 text-center">
             <p className="text-xs text-[#94A3B8]">No pools match the current filter combination.</p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-1.5 font-mono-num text-xs text-[#F8FAFC]"
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#2E4261] bg-[#131E2E] px-3 py-1.5 font-mono-num text-xs text-[#F4F7FB]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset Filters
@@ -341,24 +347,26 @@ export function PoolExplorer({
                 key={pool.id}
                 type="button"
                 onClick={() => onSelectPool(pool)}
-                className="block w-full rounded-md border border-[#232B36] bg-[#11161D] p-3 text-left transition hover:border-[#313C4B]"
+                className="lt-inner-card block w-full rounded-[14px] border border-[#223149] p-3 text-left transition hover:border-[#2E4261]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-[#F8FAFC]">
+                    <div className="truncate text-sm font-semibold text-[#F4F7FB]">
                       {pool.baseSymbol} <span className="font-normal text-[#94A3B8]">/ {pool.quoteSymbol}</span>
                     </div>
                     <div className="mt-0.5 font-mono-num text-[11px] text-[#94A3B8]">
                       {pool.cohortId} · {pool.dexName}
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded border px-2 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}>
+                  <span
+                    className={`shrink-0 rounded-full border px-2 py-0.5 font-mono-num text-[10px] font-semibold ${badge.cls}`}
+                  >
                     {badge.label}
                   </span>
                 </div>
-                <div className="mt-2.5 flex items-center justify-between border-t border-[#232B36] pt-2 font-mono-num text-xs">
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#223149] pt-2 font-mono-num text-xs">
                   <span className="text-[#CBD5E1]">
-                    Liq: <strong className="text-[#F8FAFC]">{fmtUsd(pool.reserveUsd)}</strong>
+                    Liq: <strong className="text-[#F4F7FB]">{fmtUsd(pool.reserveUsd)}</strong>
                   </span>
                   <span className={pool.volume24hUsd > 0 ? 'font-semibold text-[#00C896]' : 'font-semibold text-[#F6465D]'}>
                     Vol: {fmtUsd(pool.volume24hUsd)}
@@ -375,7 +383,7 @@ export function PoolExplorer({
           <button
             type="button"
             onClick={() => setLimit((prev) => prev + 25)}
-            className="cursor-pointer rounded border border-[#313C4B] bg-[#11161D] px-4 py-1.5 font-mono-num text-xs text-[#CBD5E1] transition hover:border-[#00C896] hover:text-[#F8FAFC]"
+            className="cursor-pointer rounded-full border border-[#2E4261] bg-[#0E1622] px-4 py-1.5 font-mono-num text-xs text-[#CBD5E1] transition hover:border-[#00C896] hover:text-[#F4F7FB]"
           >
             Load 25 more ({filtered.length - limit} remaining)
           </button>

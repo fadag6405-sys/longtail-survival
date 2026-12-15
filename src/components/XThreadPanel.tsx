@@ -56,18 +56,20 @@ export function XThreadPanel({ snapshot }: Props) {
   );
 
   return (
-    <section id="thread" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <section id="thread" className="lt-glass-panel rounded-[20px] border border-[#223149] p-5 sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-[#223149] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-            <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">05A</span>
+            <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
+              05A
+            </span>
             <span className="text-[#94A3B8]">SHAREABLE X THREAD · SYNCED TO LIVE SNAPSHOT</span>
-            <span className="inline-flex items-center gap-1 rounded border border-[#00C896]/40 bg-[#00C896]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#00C896]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#00C896]/40 bg-[#00C896]/10 px-2 py-0.5 text-[10px] font-semibold text-[#00C896]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00C896]" />
               SYNCED
             </span>
           </div>
-          <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+          <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-[#F4F7FB] sm:text-2xl">
             Copy-ready 5-post research thread (every stat matches live tables)
           </h2>
           <p className="mt-1 font-mono-num text-[11px] text-[#94A3B8]">
@@ -79,10 +81,10 @@ export function XThreadPanel({ snapshot }: Props) {
           <button
             type="button"
             onClick={() => handleCopy('json', snapshotJson)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-2 font-mono-num text-xs font-medium transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 font-mono-num text-xs font-medium transition ${
               copiedId === 'json'
                 ? 'border-[#00C896] bg-[#00C896]/15 text-[#00C896]'
-                : 'border-[#313C4B] bg-[#11161D] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#F8FAFC]'
+                : 'border-[#2E4261] bg-[#0E1622] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#F4F7FB]'
             }`}
           >
             {copiedId === 'json' ? <Check className="h-3.5 w-3.5" /> : <Braces className="h-3.5 w-3.5" />}
@@ -92,10 +94,10 @@ export function XThreadPanel({ snapshot }: Props) {
           <button
             type="button"
             onClick={() => handleCopy('all', fullThreadText)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3.5 py-2 font-mono-num text-xs font-semibold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 font-mono-num text-xs font-semibold transition ${
               copiedId === 'all'
-                ? 'border-[#00C896] bg-[#00C896] text-[#0A0E14]'
-                : 'border-[#00C896]/50 bg-[#00C896]/15 text-[#00C896] hover:bg-[#00C896] hover:text-[#0A0E14]'
+                ? 'border-[#00C896] bg-[#00C896] text-[#070B12]'
+                : 'border-[#00C896]/50 bg-[#00C896]/15 text-[#00C896] hover:bg-[#00C896] hover:text-[#070B12]'
             }`}
           >
             {copiedId === 'all' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -111,15 +113,15 @@ export function XThreadPanel({ snapshot }: Props) {
           return (
             <article
               key={post.index}
-              className={`flex flex-col justify-between rounded-md border p-4 transition ${
-                isCopied ? 'border-[#00C896]/60 bg-[#00C896]/[0.05]' : 'border-[#232B36] bg-[#11161D]'
+              className={`lt-inner-card flex flex-col justify-between rounded-[14px] border p-4 transition ${
+                isCopied ? 'border-[#00C896]/60 bg-[#00C896]/[0.06]' : 'border-[#223149]'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2 border-b border-[#232B36] pb-2">
-                  <span className="font-mono-num text-[11px] font-semibold text-[#F8FAFC]">{post.title}</span>
+                <div className="flex items-center justify-between gap-2 border-b border-[#223149] pb-2">
+                  <span className="font-mono-num text-[11px] font-semibold text-[#F4F7FB]">{post.title}</span>
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono-num text-[10px] font-semibold ${
+                    className={`rounded-full px-2 py-0.5 font-mono-num text-[10px] font-semibold ${
                       withinLimit
                         ? 'bg-[#00C896]/12 text-[#00C896]'
                         : 'bg-[#F6465D]/15 text-[#F6465D]'
@@ -133,14 +135,14 @@ export function XThreadPanel({ snapshot }: Props) {
                 </pre>
               </div>
 
-              <div className="mt-3.5 flex justify-end border-t border-[#232B36] pt-2.5">
+              <div className="mt-3.5 flex justify-end border-t border-[#223149] pt-2.5">
                 <button
                   type="button"
                   onClick={() => handleCopy(`post-${post.index}`, post.text)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono-num text-[11px] font-medium transition ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono-num text-[11px] font-medium transition ${
                     isCopied
                       ? 'border-[#00C896] bg-[#00C896]/15 text-[#00C896]'
-                      : 'border-[#232B36] bg-[#151B24] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#00C896]'
+                      : 'border-[#223149] bg-[#131E2E] text-[#CBD5E1] hover:border-[#00C896] hover:text-[#00C896]'
                   }`}
                 >
                   {isCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

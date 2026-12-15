@@ -24,17 +24,17 @@ function fmtUsdCompact(v: number): string {
 }
 
 function dotStyle(status: SurvivalStatus, isSelected: boolean): string {
-  const ring = isSelected ? ' ring-2 ring-[#FACC15] ring-offset-1 ring-offset-[#11161D] scale-125 z-10' : '';
+  const ring = isSelected ? ' ring-2 ring-[#FFD21F] ring-offset-1 ring-offset-[#0E1622] scale-125 z-10' : '';
   if (status === 'survived') {
-    return `bg-[#00C896] hover:bg-[#33DBAE] hover:scale-125 hover:z-10${ring}`;
+    return `lt-tile-bevel bg-[#00C896] hover:bg-[#33DBAE] hover:scale-130 hover:z-10${ring}`;
   }
   if (status === 'zombie_liquid') {
-    return `bg-[#FFB224] hover:bg-[#FFC75C] hover:scale-125 hover:z-10${ring}`;
+    return `lt-tile-bevel bg-[#FFB224] hover:bg-[#FFC75C] hover:scale-130 hover:z-10${ring}`;
   }
   if (status === 'micro_traded') {
-    return `border border-[#F6465D] bg-[#F6465D]/25 hover:bg-[#F6465D]/60 hover:scale-125 hover:z-10${ring}`;
+    return `lt-tile-recess border border-[#F6465D] bg-[#F6465D]/25 hover:bg-[#F6465D]/60 hover:scale-130 hover:z-10${ring}`;
   }
-  return `bg-[#F6465D]/75 hover:bg-[#F6465D] hover:scale-125 hover:z-10${ring}`;
+  return `lt-tile-recess bg-[#F6465D]/72 hover:bg-[#F6465D] hover:scale-130 hover:z-10${ring}`;
 }
 
 function statusHumanLabel(status: SurvivalStatus): string {
@@ -47,14 +47,16 @@ function statusHumanLabel(status: SurvivalStatus): string {
 export function CohortDotMatrix({ cohorts, pools, selectedPoolAddress, onSelectPool }: Props) {
   return (
     <Tooltip.Provider delayDuration={90}>
-      <section id="unit-chart" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-        <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <section id="unit-chart" className="lt-glass-panel rounded-[20px] border border-[#223149] p-5 sm:p-6">
+        <div className="flex flex-col gap-3 border-b border-[#223149] pb-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-              <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">02</span>
+              <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
+                02
+              </span>
               <span className="text-[#94A3B8]">FIGURE 02 · UNIT FIELD · 1 SQUARE = 1 REAL SOLANA POOL</span>
             </div>
-            <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+            <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-[#F4F7FB] sm:text-2xl">
               Every square is a sampled pool — click any square to inspect on-chain
             </h2>
           </div>
@@ -97,23 +99,21 @@ export function CohortDotMatrix({ cohorts, pools, selectedPoolAddress, onSelectP
               <div
                 key={cohort.id}
                 style={{ animationDelay: `${colIdx * 60}ms` }}
-                className={`animate-dot-col flex flex-col justify-between rounded-md border p-4 ${
-                  cohort.id === '7d'
-                    ? 'border-[#FFB224]/55 bg-[#11161D]'
-                    : 'border-[#232B36] bg-[#11161D]'
+                className={`animate-dot-col lt-inner-card flex flex-col justify-between rounded-[14px] border p-4 ${
+                  cohort.id === '7d' ? 'border-[#FFB224]/60' : 'border-[#223149]'
                 }`}
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono-num text-base font-bold text-[#F8FAFC]">{cohort.label}</span>
+                      <span className="font-mono-num text-base font-bold text-[#F4F7FB]">{cohort.label}</span>
                       {cohort.id === '7d' && (
-                        <span className="rounded bg-[#FFB224]/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#FFB224]">
+                        <span className="rounded-full bg-[#FFB224]/15 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-[#FFB224]">
                           CORE CLIFF
                         </span>
                       )}
                       {cohort.id === '30d' && (
-                        <span className="rounded bg-[#FACC15]/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#FACC15]">
+                        <span className="rounded-full bg-[#FFD21F]/15 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-[#FFD21F]">
                           PRUNED*
                         </span>
                       )}
@@ -122,7 +122,7 @@ export function CohortDotMatrix({ cohorts, pools, selectedPoolAddress, onSelectP
                   </div>
 
                   {/* Proportional summary counters with BOTH % and exact count */}
-                  <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded border border-[#232B36] bg-[#151B24] p-2 font-mono-num text-[11px]">
+                  <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-[10px] border border-[#223149] bg-[#070B12]/75 p-2 font-mono-num text-[11px]">
                     <div>
                       <div className="text-[10px] text-[#94A3B8]">Survived</div>
                       <div className="font-semibold text-[#00C896]">
@@ -196,7 +196,7 @@ export function CohortDotMatrix({ cohorts, pools, selectedPoolAddress, onSelectP
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[#232B36] pt-2.5 font-mono-num text-[10px] text-[#94A3B8]">
+                <div className="mt-3 flex items-center justify-between border-t border-[#223149] pt-2.5 font-mono-num text-[10px] text-[#94A3B8]">
                   <span>
                     {cohort.survivedCount}/{cohort.n} alive · {cohort.zombieLiquidCount} zombie
                   </span>
@@ -208,7 +208,7 @@ export function CohortDotMatrix({ cohorts, pools, selectedPoolAddress, onSelectP
         </div>
 
         {/* Cross-sectional editorial figure caption */}
-        <p className="mt-4 border-t border-[#232B36] pt-3 font-mono-num text-[11px] leading-relaxed text-[#94A3B8]">
+        <p className="mt-4 border-t border-[#223149] pt-3 font-mono-num text-[11px] leading-relaxed text-[#94A3B8]">
           <strong className="text-[#CBD5E1]">Figure 02 note:</strong> Cross-sectional age cohorts — each 10×10 block
           samples an independent set of pools created within that age window, not the same 100 launches followed over
           time. Hover for pool stats or click any square to open its live on-chain drawer.

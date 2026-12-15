@@ -48,7 +48,7 @@ function shortAddr(addr: string): string {
 
 function tierColor(tier: 'Healthy' | 'Watch' | 'Zombie' | 'Fragile'): string {
   if (tier === 'Healthy') return 'border-[#00C896]/45 bg-[#00C896]/15 text-[#00C896]';
-  if (tier === 'Watch') return 'border-[#FACC15]/45 bg-[#FACC15]/12 text-[#FACC15]';
+  if (tier === 'Watch') return 'border-[#FFD21F]/45 bg-[#FFD21F]/12 text-[#FFD21F]';
   if (tier === 'Zombie') return 'border-[#FFB224]/45 bg-[#FFB224]/15 text-[#FFB224]';
   return 'border-[#F6465D]/45 bg-[#F6465D]/15 text-[#F6465D]';
 }
@@ -284,23 +284,23 @@ export function PoolDrilldownDrawer({
   return (
     <Dialog.Root open={Boolean(pool)} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="animate-overlay-in fixed inset-0 z-40 bg-[#0A0E14]/80 backdrop-blur-[2px]" />
-        <Dialog.Content className="animate-drawer-in fixed top-0 right-0 z-50 flex h-full w-full max-w-[560px] flex-col border-l border-[#232B36] bg-[#11161D] text-[#F8FAFC] shadow-2xl focus:outline-none">
+        <Dialog.Overlay className="animate-overlay-in fixed inset-0 z-40 bg-[#070B12]/80 backdrop-blur-[3px]" />
+        <Dialog.Content className="animate-drawer-in fixed top-0 right-0 z-50 flex h-full w-full max-w-[560px] flex-col border-l border-[#223149] bg-[#070B12] text-[#F4F7FB] shadow-2xl focus:outline-none">
           {pool && (
             <>
               {/* Sticky Sheet Header */}
-              <div className="border-b border-[#232B36] bg-[#151B24] px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="border-b border-[#223149] bg-[#0E1622] px-4 py-3.5 sm:px-5 sm:py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
-                      <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">
+                      <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
                         {pool.cohortId}
                       </span>
                       <span>{pool.dexName}</span>
                       <span>·</span>
                       <span>{pool.ageHours}h old</span>
                     </div>
-                    <Dialog.Title className="font-display mt-1 truncate text-lg font-bold tracking-tight text-[#F8FAFC]">
+                    <Dialog.Title className="font-display mt-1 truncate text-lg font-extrabold tracking-tight text-[#F4F7FB]">
                       {pool.baseSymbol} / {pool.quoteSymbol}{' '}
                       <span className="font-sans text-sm font-normal text-[#94A3B8]">({pool.baseName})</span>
                     </Dialog.Title>
@@ -309,10 +309,10 @@ export function PoolDrilldownDrawer({
                       <button
                         type="button"
                         onClick={() => copyAddress(pool.address)}
-                        className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition ${
                           copiedAddr
                             ? 'border-[#00C896]/60 bg-[#00C896]/15 text-[#00C896]'
-                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#00C896]'
+                            : 'border-[#223149] bg-[#070B12] text-[#CBD5E1] hover:border-[#00C896]'
                         }`}
                       >
                         {copiedAddr ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -325,7 +325,7 @@ export function PoolDrilldownDrawer({
                     <button
                       type="button"
                       aria-label="Close drill-down"
-                      className="cursor-pointer rounded border border-[#232B36] bg-[#11161D] p-1.5 text-[#94A3B8] transition hover:border-[#313C4B] hover:text-[#F8FAFC]"
+                      className="cursor-pointer rounded-full border border-[#223149] bg-[#070B12] p-1.5 text-[#94A3B8] transition hover:border-[#2E4261] hover:text-[#F4F7FB]"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -334,15 +334,15 @@ export function PoolDrilldownDrawer({
 
                 {/* 1-Click Proof Comparison Switcher inside Drawer (Arkham investigation feel) */}
                 {canSwitchProof && (
-                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#232B36] pt-2.5">
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#223149] pt-2.5">
                     {featuredSurvivor && (
                       <button
                         type="button"
                         onClick={() => onSelectPool?.(featuredSurvivor)}
-                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
+                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
                           pool.address === featuredSurvivor.address
                             ? 'border-[#00C896] bg-[#00C896]/15 text-[#00C896]'
-                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#00C896]/60 hover:text-[#00C896]'
+                            : 'border-[#223149] bg-[#070B12] text-[#CBD5E1] hover:border-[#00C896]/60 hover:text-[#00C896]'
                         }`}
                       >
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -353,10 +353,10 @@ export function PoolDrilldownDrawer({
                       <button
                         type="button"
                         onClick={() => onSelectPool?.(featuredZombie)}
-                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
+                        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono-num text-[11px] font-semibold transition ${
                           pool.address === featuredZombie.address
                             ? 'border-[#FFB224] bg-[#FFB224]/15 text-[#FFB224]'
-                            : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#FFB224]/60 hover:text-[#FFB224]'
+                            : 'border-[#223149] bg-[#070B12] text-[#CBD5E1] hover:border-[#FFB224]/60 hover:text-[#FFB224]'
                         }`}
                       >
                         <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
@@ -371,7 +371,7 @@ export function PoolDrilldownDrawer({
               <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
                 {/* Locked Survival Rule Check */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-md border border-[#232B36] bg-[#151B24] p-3.5">
+                  <div className="lt-inner-card rounded-[14px] border border-[#223149] p-3.5">
                     <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                       <span>Pool Reserve</span>
                       {pool.stillLiquid ? (
@@ -380,13 +380,13 @@ export function PoolDrilldownDrawer({
                         <XCircle className="h-3.5 w-3.5 text-[#F6465D]" />
                       )}
                     </div>
-                    <div className="mt-1 font-mono-num text-xl font-bold text-[#F8FAFC]">{fmtUsd(pool.reserveUsd)}</div>
+                    <div className="mt-1 font-mono-num text-xl font-bold text-[#F4F7FB]">{fmtUsd(pool.reserveUsd)}</div>
                     <div className="mt-0.5 font-mono-num text-[10px] text-[#94A3B8]">
                       {pool.stillLiquid ? 'Passes >= $1,000 floor' : 'Below $1,000 floor'}
                     </div>
                   </div>
 
-                  <div className="rounded-md border border-[#232B36] bg-[#151B24] p-3.5">
+                  <div className="lt-inner-card rounded-[14px] border border-[#223149] p-3.5">
                     <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                       <span>24h Volume</span>
                       {pool.stillTraded ? (
@@ -428,18 +428,18 @@ export function PoolDrilldownDrawer({
                 {detail && (
                   <>
                     {/* Transparent 4-Component Survival Health Score */}
-                    <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+                    <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                             LONGTAIL SURVIVAL SCORE (0–100)
                           </div>
                           <div className="mt-1 flex items-baseline gap-2.5">
-                            <span className="font-mono-num text-3xl font-bold text-[#F8FAFC]">
+                            <span className="font-mono-num text-3xl font-bold text-[#F4F7FB]">
                               {detail.score.total}
                               <span className="text-sm font-normal text-[#94A3B8]">/100</span>
                             </span>
-                            <span className={`rounded border px-2 py-0.5 font-mono-num text-[11px] font-semibold ${tierColor(detail.score.tier)}`}>
+                            <span className={`rounded-full border px-2.5 py-0.5 font-mono-num text-[11px] font-semibold ${tierColor(detail.score.tier)}`}>
                               {detail.score.tier}
                             </span>
                           </div>
@@ -484,13 +484,13 @@ export function PoolDrilldownDrawer({
                         })}
                       </div>
 
-                      <div className="mt-3.5 rounded border border-[#FACC15]/30 bg-[#FACC15]/[0.07] px-3 py-2 text-[11px] font-medium text-[#FACC15]">
+                      <div className="mt-3.5 rounded-[10px] border border-[#FFD21F]/35 bg-[#FFD21F]/[0.07] px-3 py-2 text-[11px] font-medium text-[#FFD21F]">
                         {detail.disclaimer || SCORE_DISCLAIMER}
                       </div>
                     </div>
 
                     {/* Plain-English Risk Flags */}
-                    <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+                    <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4">
                       <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                         PLAIN-ENGLISH RISK FLAGS
                       </div>
@@ -499,7 +499,7 @@ export function PoolDrilldownDrawer({
                           <span
                             key={flag.id}
                             title={flag.detail}
-                            className={`inline-flex items-center gap-1 rounded border px-2 py-1 font-mono-num text-[11px] font-medium ${flagStyle(flag.severity)}`}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono-num text-[11px] font-medium ${flagStyle(flag.severity)}`}
                           >
                             {flag.severity === 'positive' ? (
                               <ShieldCheck className="h-3 w-3" />
@@ -522,7 +522,7 @@ export function PoolDrilldownDrawer({
                     </div>
 
                     {/* Mint / Freeze Authorities & Token Metadata */}
-                    <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+                    <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           TOKEN SECURITY · /TOKENS/&#123;MINT&#125;/INFO
@@ -535,7 +535,7 @@ export function PoolDrilldownDrawer({
                       </div>
 
                       <div className="mt-3 grid grid-cols-3 gap-2">
-                        <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
+                        <div className="rounded-[10px] border border-[#223149] bg-[#070B12]/75 p-2.5">
                           <div className="text-[10px] text-[#94A3B8]">Mint Authority</div>
                           <div
                             className={`mt-1 font-mono-num text-xs font-bold ${
@@ -554,7 +554,7 @@ export function PoolDrilldownDrawer({
                           </div>
                         </div>
 
-                        <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
+                        <div className="rounded-[10px] border border-[#223149] bg-[#070B12]/75 p-2.5">
                           <div className="text-[10px] text-[#94A3B8]">Freeze Authority</div>
                           <div
                             className={`mt-1 font-mono-num text-xs font-bold ${
@@ -573,9 +573,9 @@ export function PoolDrilldownDrawer({
                           </div>
                         </div>
 
-                        <div className="rounded border border-[#232B36] bg-[#11161D] p-2.5">
+                        <div className="rounded-[10px] border border-[#223149] bg-[#070B12]/75 p-2.5">
                           <div className="text-[10px] text-[#94A3B8]">Dev Holding</div>
-                          <div className="mt-1 font-mono-num text-xs font-bold text-[#F8FAFC]">
+                          <div className="mt-1 font-mono-num text-xs font-bold text-[#F4F7FB]">
                             {detail.tokenInfo?.developerHoldingPct !== null &&
                             detail.tokenInfo?.developerHoldingPct !== undefined
                               ? `${detail.tokenInfo.developerHoldingPct.toFixed(2)}%`
@@ -586,7 +586,7 @@ export function PoolDrilldownDrawer({
                     </div>
 
                     {/* Top-10 Holder Concentration Bar + Top Holders List */}
-                    <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+                    <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           TOP-10 HOLDERS · /TOKENS/&#123;MINT&#125;/TOP_HOLDERS
@@ -653,7 +653,7 @@ export function PoolDrilldownDrawer({
                     </div>
 
                     {/* Hourly OHLCV Sparkline */}
-                    <div className="rounded-md border border-[#232B36] bg-[#151B24] p-4">
+                    <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4">
                       <div className="mb-2.5 flex items-center justify-between">
                         <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#94A3B8]">
                           24H PRICE &amp; FLOW · /OHLCV/HOUR
@@ -671,7 +671,7 @@ export function PoolDrilldownDrawer({
                         href={detail.gtUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F8FAFC] transition hover:border-[#00C896] hover:text-[#00C896]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#2E4261] bg-[#0E1622] px-3 py-2 font-mono-num text-xs font-medium text-[#F4F7FB] transition hover:border-[#00C896] hover:text-[#00C896]"
                       >
                         GeckoTerminal Pool <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -679,7 +679,7 @@ export function PoolDrilldownDrawer({
                         href={detail.solscanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-[#313C4B] bg-[#151B24] px-3 py-2 font-mono-num text-xs font-medium text-[#F8FAFC] transition hover:border-[#00C896] hover:text-[#00C896]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#2E4261] bg-[#0E1622] px-3 py-2 font-mono-num text-xs font-medium text-[#F4F7FB] transition hover:border-[#00C896] hover:text-[#00C896]"
                       >
                         Solscan Token <ExternalLink className="h-3.5 w-3.5" />
                       </a>

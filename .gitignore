@@ -38,3 +38,4 @@ yarn-error.log*
 # temp artifacts / recordings
 /tmp-media/
 /screenshots/
+/graphify-out/

@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0a0e14;
-  --bg-subtle: #11161d;
-  --panel: #151b24;
-  --panel-raised: #1b2430;
-  --border: #232b36;
-  --border-strong: #313c4b;
-  --ink: #f8fafc;
+  --bg: #070b12;
+  --panel: #0e1622;
+  --panel2: #131e2e;
+  --border: #223149;
+  --border-strong: #2e4261;
+  --ink: #f4f7fb;
   --ink-secondary: #cbd5e1;
   --ink-muted: #94a3b8;
   --survived: #00c896;
   --zombie: #ffb224;
   --fragile: #f6465d;
-  --annotation: #facc15;
+  --annotation: #ffd21f;
+  --navy-accent: #2563eb;
   --font-display: 'Inter Tight Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -40,7 +40,7 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 .font-mono-num {
@@ -52,7 +52,48 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Purposeful, restrained data-editorial motion (180-320ms, reduced-motion safe) */
+/* Architectural Web3 dark-glass surfaces (faint-thicket grid depth x Zerion specular precision) */
+.lt-grid-void {
+  background-color: #070b12;
+  background-image:
+    linear-gradient(to right, rgba(34, 49, 73, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 49, 73, 0.28) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.lt-hero-surface {
+  position: relative;
+  background:
+    radial-gradient(ellipse 56% 52% at 78% 36%, rgba(0, 200, 150, 0.105), rgba(37, 99, 235, 0.045) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(14, 22, 34, 0.92) 0%, rgba(7, 11, 18, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 247, 251, 0.07),
+    0 24px 56px -28px rgba(0, 0, 0, 0.85);
+}
+
+.lt-glass-panel {
+  background: linear-gradient(180deg, rgba(19, 30, 46, 0.52) 0%, rgba(14, 22, 34, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 247, 251, 0.055),
+    0 16px 36px -24px rgba(0, 0, 0, 0.75);
+}
+
+.lt-inner-card {
+  background: rgba(14, 22, 34, 0.88);
+  box-shadow: inset 0 1px 0 rgba(244, 247, 251, 0.04);
+}
+
+.lt-tile-bevel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.lt-tile-recess {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* Motion timings locked to design spec: 240-420ms ease-out, funnel 700ms, dot 12ms stagger, drawer 220ms */
 @keyframes ltBarWipe {
   from {
     transform: scaleX(0);
@@ -67,7 +108,18 @@ body {
 @keyframes ltDotReveal {
   from {
     opacity: 0;
-    transform: scale(0.86);
+    transform: scale(0.84) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes ltTilePop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
   }
   to {
     opacity: 1;
@@ -96,28 +148,46 @@ body {
 @keyframes ltSkeletonPulse {
   0%,
   100% {
-    background-color: #151b24;
+    background-color: #0e1622;
   }
   50% {
-    background-color: #1f2937;
+    background-color: #19273b;
+  }
+}
+
+@keyframes ltLiveBeacon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 200, 150, 0.55);
+  }
+  65% {
+    box-shadow: 0 0 0 5px rgba(0, 200, 150, 0);
   }
 }
 
 .animate-bar-wipe {
   transform-origin: left center;
-  animation: ltBarWipe 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ltBarWipe 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-dot-col {
-  animation: ltDotReveal 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ltDotReveal 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-tile-pop {
+  animation: ltTilePop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-drawer-in {
-  animation: ltDrawerSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ltDrawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-overlay-in {
   animation: ltOverlayFadeIn 180ms ease-out both;
+}
+
+.animate-live-beacon {
+  animation: ltLiveBeacon 2.4s ease-out infinite;
 }
 
 .skeleton-bar {
@@ -130,28 +200,30 @@ body {
   }
   .animate-bar-wipe,
   .animate-dot-col,
+  .animate-tile-pop,
   .animate-drawer-in,
   .animate-overlay-in,
+  .animate-live-beacon,
   .skeleton-bar {
     animation: none !important;
   }
 }
 
-/* Custom subtle scrollbars for dark editorial tables & drawer */
+/* Custom subtle scrollbars for dark glass surfaces */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0e14;
+  background: #070b12;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232b36;
+  background: #223149;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #313c4b;
+  background: #2e4261;
 }

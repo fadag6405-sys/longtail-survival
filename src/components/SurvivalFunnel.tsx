@@ -115,14 +115,16 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
 
   return (
     <Tooltip.Provider delayDuration={100}>
-      <section id="funnel" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-        <div className="flex flex-col gap-4 border-b border-[#232B36] pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <section id="funnel" className="lt-glass-panel rounded-[20px] border border-[#223149] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 border-b border-[#223149] pb-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-              <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">01</span>
+              <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
+                01
+              </span>
               <span className="text-[#94A3B8]">FIGURE 01 · SURVIVAL FUNNEL · STEP DROP-OFF</span>
             </div>
-            <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+            <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-[#F4F7FB] sm:text-2xl">
               Where liquidity looks alive after trading stops
             </h2>
             <p className="mt-1 text-xs text-[#94A3B8]">
@@ -141,10 +143,10 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleSelect(tab.id)}
-                  className={`cursor-pointer rounded border px-2.5 py-1 font-mono-num text-xs transition ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 font-mono-num text-xs transition ${
                     isActive
-                      ? 'border-[#00C896] bg-[#00C896]/15 font-semibold text-[#00C896]'
-                      : 'border-[#232B36] bg-[#11161D] text-[#CBD5E1] hover:border-[#313C4B] hover:text-[#F8FAFC]'
+                      ? 'border-[#00C896] bg-[#00C896]/16 font-semibold text-[#00C896]'
+                      : 'border-[#223149] bg-[#0E1622] text-[#CBD5E1] hover:border-[#2E4261] hover:text-[#F4F7FB]'
                   }`}
                 >
                   {tab.label}
@@ -157,7 +159,7 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
         <div className="mt-5 grid gap-5 lg:grid-cols-12">
           {/* Precision Editorial Horizontal Bar Funnel (zero Recharts label-tie bugs) */}
           <div className="min-w-0 lg:col-span-8">
-            <div className="rounded-md border border-[#232B36] bg-[#11161D] p-4 sm:p-5">
+            <div className="lt-inner-card rounded-[14px] border border-[#223149] p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-mono-num text-[#CBD5E1]">
                   Active slice: <strong className="text-[#F8FAFC]">{activeSummary.label}</strong>{' '}
@@ -189,39 +191,39 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
 
                       <Tooltip.Root>
                         <Tooltip.Trigger asChild>
-                          <div className="group grid cursor-default grid-cols-1 items-center gap-2 rounded px-1.5 py-1 transition hover:bg-[#151B24] sm:grid-cols-12 sm:gap-3">
+                          <div className="group grid cursor-default grid-cols-1 items-center gap-2 rounded-[10px] px-2 py-1.5 transition hover:bg-[#131E2E]/75 sm:grid-cols-12 sm:gap-3">
                             {/* Stage Name */}
                             <div className="flex items-baseline justify-between sm:col-span-3 sm:block">
                               <div className="flex items-center gap-1.5">
                                 <span
-                                  className="inline-block h-2 w-2 shrink-0 rounded-[2px]"
+                                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]"
                                   style={{ backgroundColor: stage.color }}
                                 />
-                                <span className="text-xs font-semibold text-[#F8FAFC]">{stage.label}</span>
+                                <span className="text-xs font-semibold text-[#F4F7FB]">{stage.label}</span>
                               </div>
-                              <div className="font-mono-num text-[10px] text-[#94A3B8] sm:pl-3.5">
+                              <div className="font-mono-num text-[10px] text-[#94A3B8] sm:pl-4">
                                 {stage.sublabel}
                               </div>
                             </div>
 
                             {/* Precision Proportional Track + Bar Wipe */}
                             <div className="sm:col-span-6">
-                              <div className="relative h-7 w-full overflow-hidden rounded-[4px] border border-[#232B36] bg-[#0A0E14]">
+                              <div className="relative h-7 w-full overflow-hidden rounded-[6px] border border-[#223149] bg-[#070B12]">
                                 {/* Subtle 25 / 50 / 75 scale guides */}
-                                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-[#232B36]/60" />
-                                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#232B36]/60" />
-                                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[#232B36]/60" />
+                                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-[#223149]/65" />
+                                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#223149]/65" />
+                                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-[#223149]/65" />
 
                                 <div
-                                  className="animate-bar-wipe flex h-full items-center rounded-r-[3px]"
+                                  className="animate-bar-wipe lt-tile-bevel flex h-full items-center rounded-r-[4px]"
                                   style={{
                                     width: `${barWidth}%`,
                                     backgroundColor: stage.color,
-                                    animationDelay: `${idx * 45}ms`,
+                                    animationDelay: `${idx * 60}ms`,
                                   }}
                                 >
                                   {stage.pct >= 28 && (
-                                    <span className="truncate px-2 font-mono-num text-[11px] font-bold text-[#0A0E14]">
+                                    <span className="truncate px-2 font-mono-num text-[11px] font-bold text-[#070B12]">
                                       {stage.pct}%
                                     </span>
                                   )}
@@ -313,18 +315,18 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                 <div className="col-span-3" />
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#232B36] pt-3 sm:grid-cols-3">
-                <div className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2">
+              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#223149] pt-3 sm:grid-cols-3">
+                <div className="flex items-center justify-between rounded-[10px] border border-[#223149] bg-[#131E2E]/70 px-3 py-2">
                   <span className="text-[11px] text-[#94A3B8]">Sampled → Liquid</span>
                   <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
                     {Number((activeSummary.stillLiquidPct - 100).toFixed(1))} pp
                   </span>
                 </div>
-                <div className="flex items-center justify-between rounded border border-[#FACC15]/35 bg-[#FACC15]/[0.06] px-3 py-2">
-                  <span className="text-[11px] font-medium text-[#FACC15]">Liquid → Survived</span>
-                  <span className="font-mono-num text-xs font-bold text-[#FACC15]">−{zombieDropPp} pp</span>
+                <div className="flex items-center justify-between rounded-[10px] border border-[#FFD21F]/40 bg-[#FFD21F]/[0.07] px-3 py-2">
+                  <span className="text-[11px] font-medium text-[#FFD21F]">Liquid → Survived</span>
+                  <span className="font-mono-num text-xs font-bold text-[#FFD21F]">−{zombieDropPp} pp</span>
                 </div>
-                <div className="flex items-center justify-between rounded border border-[#232B36] bg-[#151B24] px-3 py-2">
+                <div className="flex items-center justify-between rounded-[10px] border border-[#223149] bg-[#131E2E]/70 px-3 py-2">
                   <span className="text-[11px] text-[#94A3B8]">Survived → Active</span>
                   <span className="font-mono-num text-xs font-semibold text-[#CBD5E1]">
                     {Number((activeSummary.activeSurvivedPct - activeSummary.survivedPct).toFixed(1))} pp
@@ -336,8 +338,8 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
 
           {/* Editorial Annotation Card: The Zombie Cliff */}
           <div className="flex flex-col justify-between gap-4 lg:col-span-4">
-            <div className="rounded-md border border-[#232B36] border-l-2 border-l-[#FACC15] bg-[#11161D] p-4">
-              <div className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FACC15]">
+            <div className="lt-inner-card rounded-[14px] border border-[#223149] border-l-2 border-l-[#FFD21F] p-4">
+              <div className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FFD21F]">
                 LIQUID → TRADED CLIFF
               </div>
               <div className="mt-2 flex items-baseline gap-2">
@@ -347,19 +349,19 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                 <span className="font-mono-num text-xs text-[#94A3B8]">illusion gap</span>
               </div>
               <p className="mt-2.5 text-xs leading-relaxed text-[#CBD5E1]">
-                In <strong className="text-[#F8FAFC]">{activeSummary.label}</strong>,{' '}
+                In <strong className="text-[#F4F7FB]">{activeSummary.label}</strong>,{' '}
                 <span className="font-mono-num font-semibold text-[#FFB224]">
                   {activeSummary.zombieLiquidCount}/{activeSummary.n} ({activeSummary.zombieLiquidPct}%)
                 </span>{' '}
                 pools clear the <span className="font-mono-num">$1,000</span> reserve floor yet record{' '}
                 <span className="font-mono-num text-[#F6465D]">$0</span> in 24h volume (only{' '}
-                <span className="font-mono-num text-[#F8FAFC]">{activeSummary.stillTradedPct}%</span> saw any trade at
+                <span className="font-mono-num text-[#F4F7FB]">{activeSummary.stillTradedPct}%</span> saw any trade at
                 all). Liquidity filters alone mistake idle bonding curves for live markets.
               </p>
             </div>
 
             {/* 4-Cohort Mini Comparison Strip */}
-            <div className="rounded-md border border-[#232B36] bg-[#11161D] p-3.5">
+            <div className="lt-inner-card rounded-[14px] border border-[#223149] p-3.5">
               <div className="mb-2.5 flex items-center justify-between text-[11px]">
                 <span className="font-mono-num uppercase tracking-wider text-[#94A3B8]">All 4 Cohorts</span>
                 <span className="font-mono-num text-[#94A3B8]">Survived / Zombie</span>
@@ -372,22 +374,24 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                       key={c.id}
                       type="button"
                       onClick={() => handleSelect(c.id)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded border px-2.5 py-1.5 text-left transition ${
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-[10px] border px-2.5 py-1.5 text-left transition ${
                         isCurrent
-                          ? 'border-[#00C896]/60 bg-[#00C896]/10'
-                          : 'border-[#232B36] bg-[#151B24] hover:border-[#313C4B]'
+                          ? 'border-[#00C896]/60 bg-[#00C896]/12'
+                          : 'border-[#223149] bg-[#131E2E]/65 hover:border-[#2E4261]'
                       }`}
                     >
-                      <span className="flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[#F8FAFC]">
+                      <span className="flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[#F4F7FB]">
                         {c.label}
                         {c.id === '7d' && (
-                          <span className="rounded bg-[#FFB224]/15 px-1 py-0.5 text-[9px] text-[#FFB224]">CORE</span>
+                          <span className="rounded-full bg-[#FFB224]/15 px-1.5 py-0.5 text-[9px] text-[#FFB224]">
+                            CORE
+                          </span>
                         )}
-                        {c.id === '30d' && <span className="text-[#FACC15]">*</span>}
+                        {c.id === '30d' && <span className="text-[#FFD21F]">*</span>}
                       </span>
                       <div className="flex items-center gap-2 font-mono-num text-xs">
                         <span className="text-[#00C896]">{c.survivedPct}%</span>
-                        <span className="text-[#475569]">/</span>
+                        <span className="text-[#334155]">/</span>
                         <span className="text-[#FFB224]">{c.zombieLiquidPct}%</span>
                       </div>
                     </button>
@@ -395,7 +399,7 @@ export function SurvivalFunnel({ snapshot, selectedCohort, onSelectCohort }: Pro
                 })}
               </div>
               <p className="mt-2.5 text-[10px] leading-relaxed text-[#94A3B8]">
-                <span className="text-[#FACC15]">*</span> 30d reflects indexer pruning of dead curves, not token
+                <span className="text-[#FFD21F]">*</span> 30d reflects indexer pruning of dead curves, not token
                 recovery.
               </p>
             </div>

@@ -34,14 +34,16 @@ function topDexes(c: CohortSummary): string {
 
 export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) {
   return (
-    <section id="matrix" className="rounded-lg border border-[#232B36] bg-[#151B24] p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-[#232B36] pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <section id="matrix" className="lt-glass-panel rounded-[20px] border border-[#223149] p-5 sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-[#223149] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-[0.16em]">
-            <span className="rounded bg-[#1B2430] px-1.5 py-0.5 font-semibold text-[#FACC15]">03</span>
+            <span className="rounded-full border border-[#FFD21F]/35 bg-[#131E2E] px-2 py-0.5 font-semibold text-[#FFD21F]">
+              03
+            </span>
             <span className="text-[#94A3B8]">FIGURE 03 · COHORT SURVIVAL MATRIX · PERCENT + COUNT</span>
           </div>
-          <h2 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-2xl">
+          <h2 className="font-display mt-1.5 text-xl font-extrabold tracking-tight text-[#F4F7FB] sm:text-2xl">
             Liquidity medians, zombie ratios, and DEX venue shift
           </h2>
         </div>
@@ -51,7 +53,7 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
             <button
               type="button"
               onClick={() => onSelectCohort('all')}
-              className="w-fit cursor-pointer rounded border border-[#00C896]/50 bg-[#00C896]/10 px-3 py-1 font-mono-num text-xs font-medium text-[#00C896] transition hover:bg-[#00C896] hover:text-[#0A0E14]"
+              className="w-fit cursor-pointer rounded-full border border-[#00C896]/50 bg-[#00C896]/12 px-3 py-1 font-mono-num text-xs font-medium text-[#00C896] transition hover:bg-[#00C896] hover:text-[#070B12]"
             >
               Clear filter: {selectedCohort} ×
             </button>
@@ -67,7 +69,7 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
       <div className="mt-4 hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#232B36] font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
+            <tr className="border-b border-[#223149] font-mono-num text-[11px] uppercase tracking-wider text-[#94A3B8]">
               <th className="py-3 pr-4 pl-2 font-medium">Cohort (Span)</th>
               <th className="px-3 py-3 text-right font-medium">n</th>
               <th className="px-3 py-3 text-right font-medium">Liquid &gt;=$1k</th>
@@ -80,7 +82,7 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
               <th className="py-3 pl-4 font-medium">Top Venues</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#232B36]">
+          <tbody className="divide-y divide-[#223149]">
             {cohorts.map((c) => {
               const isSelected = selectedCohort === c.id;
               const isCoreCliff = c.id === '7d';
@@ -92,8 +94,8 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
                     isSelected
                       ? 'bg-[#00C896]/10'
                       : isCoreCliff
-                        ? 'bg-[#FFB224]/[0.04] hover:bg-[#FFB224]/[0.08]'
-                        : 'hover:bg-[#1B2430]/75'
+                        ? 'bg-[#FFB224]/[0.05] hover:bg-[#FFB224]/[0.09]'
+                        : 'hover:bg-[#131E2E]/85'
                   }`}
                 >
                   <td
@@ -200,12 +202,12 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
               key={c.id}
               type="button"
               onClick={() => onSelectCohort(isSelected ? 'all' : c.id)}
-              className={`block w-full rounded-md border p-3.5 text-left transition ${
+              className={`lt-inner-card block w-full rounded-[14px] border p-3.5 text-left transition ${
                 isSelected
                   ? 'border-[#00C896] bg-[#00C896]/10'
                   : isCoreCliff
-                    ? 'border-[#FFB224]/55 bg-[#11161D]'
-                    : 'border-[#232B36] bg-[#11161D]'
+                    ? 'border-[#FFB224]/60'
+                    : 'border-[#223149]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -273,11 +275,11 @@ export function CohortTable({ cohorts, selectedCohort, onSelectCohort }: Props) 
       </div>
 
       {/* Explicit Window Compression & Indexer Pruning Footnote */}
-      <div className="mt-4 flex items-start gap-2 rounded border border-[#232B36] bg-[#11161D] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#CBD5E1]">
-        <span className="mt-0.5 font-mono-num font-bold text-[#FACC15]">*</span>
+      <div className="mt-4 flex items-start gap-2 rounded-[12px] border border-[#223149] bg-[#070B12]/75 px-3.5 py-2.5 text-[11px] leading-relaxed text-[#CBD5E1]">
+        <span className="mt-0.5 font-mono-num font-bold text-[#FFD21F]">*</span>
         <p>
-          <strong className="text-[#F8FAFC]">Window compression &amp; survivorship bias:</strong>{' '}
-          <code className="font-mono-num text-[#F8FAFC]">sort=pool_created_at_desc</code> fills recent cohorts across
+          <strong className="text-[#F4F7FB]">Window compression &amp; survivorship bias:</strong>{' '}
+          <code className="font-mono-num text-[#F4F7FB]">sort=pool_created_at_desc</code> fills recent cohorts across
           minutes while 14d/30d span hours, and older dead curves prune out of active indexes while migrated AMMs
           (PumpSwap/Raydium/Meteora) persist. Click any row to filter the Pool Explorer below.
         </p>
