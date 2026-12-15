@@ -30,20 +30,20 @@ Many launch dashboards count a token pool as "alive" if it reports liquidity. On
 
 ---
 
-## Findings (live snapshot: `n=400`, `2026-12-15 17:45 UTC`)
+## Findings (live snapshot: `n=400`, `2026-12-15 23:12 UTC`)
 
-> **Snapshot label:** `2026-12-15 17:45 UTC` · **`n = 400`** CoinGecko-indexed Solana pools (`100` per age cohort), captured live from `https://longtail-survival.vercel.app/` alongside the demo film and cover poster. Because the live app refetches from CoinGecko on refresh, numbers move between snapshots (UI tour screenshots below show `17:35 UTC`); every view, cover graphic, and X-thread post prints its own `n` and UTC timestamp.
+> **Snapshot label:** `2026-12-15 23:12 UTC` · **`n = 400`** CoinGecko-indexed Solana pools (`100` per age cohort), captured live from `https://longtail-survival.vercel.app/` alongside the cover poster and all 12 desktop/mobile UI screenshots below. Because the live app refetches from CoinGecko on refresh, numbers move between snapshots; every view, cover graphic, and X-thread post prints its own `n` and UTC timestamp.
 
 | Cohort | Span | n | Liquid ≥$1k | Traded >$0 | **Survived** | **Zombie ($0)** | Active ≥$100 | Med Reserve | Med 24h Vol | Top Venues |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 0–1d | ~2m | 100 | 65% (65) | 100% (100) | 65% (65) | 0% (0) | 44% (44) | $1,272 | $222 | Pump.fun 82% · PumpSwap 7% |
-| **7d (Core)** | ~2m | 100 | 52% (52) | 14% (14) | **13% (13)** | **39% (39)** | **0% (0)** | **$1,057** | **$0** | Pump.fun 87% · PumpSwap 8% |
-| 14d | ~2h 49m | 100 | 85% (85) | 28% (28) | 25% (25) | 60% (60) | 3% (3) | $1,340 | $0 | Pump.fun 40% · PumpSwap 28% |
-| 30d* | ~2h 52m | 100 | 85% (85) | 37% (37) | 27% (27) | 58% (58) | 11% (11) | $2,370 | $0 | Pump.fun 60% · PumpSwap 20% |
+| 0–1d | ~2m | 100 | 59% (59) | 100% (100) | 59% (59) | 0% (0) | 36% (36) | $1,235 | $182 | Pump.fun 86% · Meteora DAMM V2 5% |
+| **7d (Core)** | ~4m | 100 | 44% (44) | 5% (5) | **2% (2)** | **42% (42)** | **0% (0)** | **$769** | **$0** | Pump.fun 85% · Meteora DAMM V2 7% |
+| 14d | ~4h 52m | 100 | 83% (83) | 32% (32) | 26% (26) | 57% (57) | 7% (7) | $1,303 | $0 | Pump.fun 64% · PumpSwap 24% |
+| 30d* | ~3h 32m | 100 | 86% (86) | 22% (22) | 15% (15) | 71% (71) | 7% (7) | $1,800 | $0 | Pump.fun 63% · PumpSwap 29% |
 
-- **Day 7 exposes a −39 pp Virtual Reserve Illusion:** 52% of sampled 7-day pools clear the `$1,000` reserve floor, yet only 13% still trade (`39/100` are idle `$0`-volume zombie curves).
-- **Zero meaningful Day-7 flow:** `0%` (`0/100`) of 7-day pools cleared `$100` in 24h trading volume, and the median 7-day pool sits at `$1,057` reserve against `$0` volume.
-- **Why 30d* looks higher than 7d (Indexer Pruning Bias):** 30-day survival (`27%`) exceeds Day 7 (`13%`) because dead Pump.fun curves drop out of active indexes over time while migrated AMMs (PumpSwap climbs `7% → 20%`, peaking `28%` at `14d`) stay listed. *30d is flagged with an asterisk (`*`) across the entire product.*
+- **Day 7 exposes a −42 pp Virtual Reserve Illusion:** 44% of sampled 7-day pools clear the `$1,000` reserve floor, yet only 2% still trade (`42/100` are idle `$0`-volume zombie curves; only `5%` saw any trade at all).
+- **Zero meaningful Day-7 flow:** `0%` (`0/100`) of 7-day pools cleared `$100` in 24h trading volume, and the median 7-day pool sits at `$769` reserve against `$0` volume.
+- **Why 30d* looks higher than 7d (Indexer Pruning Bias):** 30-day survival (`15%`) and 14-day survival (`26%`) exceed Day 7 (`2%`) because dead Pump.fun curves drop out of active indexes over time while migrated AMMs (PumpSwap climbs `3% → 29%`) stay listed. *30d is flagged with an asterisk (`*`) across the entire product.*
 
 ---
 
@@ -94,9 +94,9 @@ Production reliability & security safeguards:
 ## How Solana is used
 
 - **Solana-native DEX cohort scope:** Analyzes live Solana token pools across **Pump.fun** bonding curves, **PumpSwap**, **Meteora** (DLMM/DAMM/DBC), and **Raydium** (AMM/CLMM) as indexed on-chain.
-- **Venue migration tracking:** Quantifies the shift from bonding curves to migrated AMMs across pool age (in the `17:45 UTC` snapshot: Pump.fun `82%` at `0–1d` → `60%` at `30d`, while PumpSwap rises `7% → 20%`).
+- **Venue migration tracking:** Quantifies the shift from bonding curves to migrated AMMs across pool age (in the `23:12 UTC` snapshot: Pump.fun `86%` at `0–1d` → `63%` at `30d`, while PumpSwap rises `3% → 29%`).
 - **SPL token authority auditing:** Surfaces on-chain SPL **Mint Authority** and **Freeze Authority** status (`Renounced` vs `ACTIVE`) as explicit risk flags in every pool drill-down.
-- **SPL holder concentration:** Inspects top SPL token accounts and flags LP/bonding-curve vaults (`LP` badge) so liquidity pools are not mistaken for whale wallets.
+- **SPL holder concentration:** Inspects top SPL token accounts, caps bonding-curve/LP supply overlap cleanly at `100%` with an explicit curve/LP label (preventing raw upstream `>100%` display artifacts), and preserves LP badges so vaults are not mistaken for whale wallets.
 - **Direct on-chain verification:** Every audited pool links directly to its **GeckoTerminal** pool page and **Solscan** SPL token/account pages.
 
 ---
@@ -118,7 +118,7 @@ Tiers map to *Healthy*, *Watch*, *Zombie*, or *Fragile*.
 
 - **Observed benchmark, not a census:** Figures reflect `n=400` CoinGecko-indexed Solana pools (`100`/cohort at default; configurable up to `800`), not every Solana launchpad mint ever deployed.
 - **Survivorship / indexer pruning bias:** Dead bonding curves drop out of active DEX indexes over time while migrated AMMs remain listed, inflating `14d`/`30d` survival relative to `7d`.
-- **Sampling window compression:** Sorting by `pool_created_at_desc` fills `n=100` in minutes for `0–1d`/`7d` (`~2m`) versus hours for `14d`/`30d` (`~169m`/`~172m`). Each cohort prints its exact span.
+- **Sampling window compression:** Sorting by `pool_created_at_desc` fills `n=100` in minutes for `0–1d`/`7d` (`~2m`/`~4m`) versus hours for `14d`/`30d` (`~292m`/`~212m`). Each cohort prints its exact span.
 - **Cross-sectional cohorts:** Each `10×10` block is an independent age slice, not longitudinal tracking of the same 100 tokens.
 - **Virtual bonding-curve reserves:** Pump.fun bonding curves report virtual liquidity even with zero trades — the exact reason `Survived` requires both `reserve >= $1,000` and `24h volume > $0`.
 
@@ -135,7 +135,7 @@ npm run dev                 # http://localhost:3000
 Verification suite:
 
 ```bash
-npm test            # 7 unit tests (survival rules, score, flags, insights, X-thread <=280 chars)
+npm test            # 8 unit tests (survival rules, score, flags, >100% top-10 cap, insights, X-thread <=280 chars)
 npm run typecheck   # tsc --noEmit
 npm run lint        # eslint .
 npm run build       # next build
